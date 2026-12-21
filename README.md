@@ -2,13 +2,13 @@
 
 **Prepare ahead. Select on demand.**
 
-[简体中文](README.zh-CN.md) · [Quickstart](docs/quickstart.md) · [Architecture](docs/architecture.md) · [Configuration](configs/sf-s1.toml)
+[简体中文](README.zh-CN.md) · [Running SpecuFrame](docs/running.md#running-specuframe) · [Configuration](configs/sf-s1.toml)
 
 SpecuFrame is a low-latency GUI agent framework for Android. It continuously receives screen frames from the phone, predicts several candidate actions in parallel, and uses the latest frame to select an action at execution time.
 
 **What’s included**
 
-This repository contains the Python runtime and offline replay examples. Live use requires model services and a compatible Android bridge or direct-connect app. The app, device bridge, video and gesture components, model weights, and OCR engine are not included. See the [live deployment guide](docs/quickstart.md#live-deployments).
+This repository contains the Python runtime and offline replay examples. Live use requires model services and a compatible Android bridge or direct-connect app. The app, device bridge, video and gesture components, model weights, and OCR engine are not included. See the [live deployment guide](docs/running.md#live-deployments).
 
 ## 1. Traditional GUI agent architecture
 
@@ -103,7 +103,7 @@ specuframe replay --config configs/sf-s1.toml
 specuframe replay --config configs/sf-s2.toml
 ```
 
-Each replay prints JSON with two simulated clicks, a final reply and a session ID. Run `python examples/continuous_ab.py` to compare how the scheduler handles the same late candidate with cross-step reuse enabled and disabled. See the [quickstart](docs/quickstart.md) for device setup and log analysis.
+Each replay prints JSON with two simulated clicks, a final reply and a session ID. Run `python examples/continuous_ab.py` to compare how the scheduler handles the same late candidate with cross-step reuse enabled and disabled. See the [running guide](docs/running.md#running-specuframe) for device setup and log analysis.
 
 **Data and privacy**
 
@@ -136,6 +136,6 @@ For live runs, set `executor.instances` and supply a distinct endpoint for each 
 
 ## Acknowledgements and license
 
-SpecuFrame uses components adapted from MobileAgent and DeepSeek Harness. See the [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and license terms, and [related work](docs/related-work.md) for a comparison of approaches in Chinese.
+SpecuFrame uses components adapted from MobileAgent and DeepSeek Harness. See the [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and license terms.
 
 SpecuFrame is available under the [MIT License](LICENSE). For research use, see [CITATION.cff](CITATION.cff).

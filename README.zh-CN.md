@@ -2,7 +2,7 @@
 
 **Prepare ahead. Select on demand.**
 
-[English](README.md) · [运行说明](docs/running.md) · [架构详解](docs/architecture.md) · [示例配置](configs/sf-s1.toml)
+[English](README.md) · [运行说明](docs/running.md) · [示例配置](configs/sf-s1.toml)
 
 SpecuFrame 是一个面向 Android 的低时延 GUI Agent 框架。它持续接收手机画面，并行预测多个候选动作，执行时再根据最新画面挑选一个可用动作。
 
@@ -137,6 +137,6 @@ specuframe replay --config configs/sf-s2.toml
 
 ## 致谢与许可
 
-项目使用了改编自 MobileAgent 和 DeepSeek Harness 的组件。详见[第三方许可](THIRD_PARTY_NOTICES.md)和[相关工作对比](docs/related-work.md)。
+项目使用了改编自 MobileAgent 和 DeepSeek Harness 的组件。详见[第三方许可](THIRD_PARTY_NOTICES.md)。
 
 SpecuFrame 采用 [MIT 许可](LICENSE)。引用信息见 [CITATION.cff](CITATION.cff)。

@@ -1,5 +1,7 @@
 # 接入与实验
 
+[English guide](#running-specuframe) · [中文 README](../README.zh-CN.md)
+
 ## 模型
 
 配置文件开头的 `preferences` 默认为空。按需在第一个 TOML 表头之前填写偏好。避免在公开配置中保存个人信息或密钥。
@@ -91,6 +93,8 @@ specuframe direct --host "$PHONE_REACHABLE_IP" --port "$PORT" --ticket "$PRIVATE
 
 ## 回放和比较
 
+按[快速开始](../README.zh-CN.md#快速开始)运行离线模拟后，可用 `python examples/scheduler_matrix.py` 检查不同实例数、预填充、历史压缩和调度方式的组合。
+
 观察时延可以分两段看。视频流的同帧 OCR 如附带灰度缩略图，页面等待和候选校验直接复用它。任一侧缺少缩略图时，两张图都从 JPEG 解码，避免混用亮度范围。模型仍收到原尺寸截图和 OCR。
 
 点击等待默认检查相邻帧稳定性（`device.stable_click_transition = true`）。从手机回执后 50 ms 开始检查，最晚等到 150 ms，实际取帧与调度可能有额外开销。画面主体大幅变化时，连续两张不同时间戳的画面相对点击前都变化至少 2%，且相互变化不超过 0.05%，即可提前结束等待。两张画面的估计采集时间都应在回执之后。设为 `false` 时，单帧主体变化达到 2% 即可提前结束等待。
@@ -115,3 +119,19 @@ specuframe report runs/SESSION_ID
 ## 依赖来源
 
 Helper 使用的 DSH 网页渲染组件及其第三方许可随包保存在 `specuframe/helper/native/vendor/`。本目录没有复制手机配对凭据、已有会话、OCR 引擎或模型权重。
+
+## Running SpecuFrame
+
+Start with the [offline replay](../README.md#quick-start). To test scheduler combinations, run `python examples/scheduler_matrix.py`. Run the test suite with `python -m unittest discover -s tests -v`. Some adapter tests require the optional live dependencies.
+
+Use the session ID from the replay to run `specuframe report runs/SESSION_ID`. Inspect `trace.jsonl` in that directory for request launches, validation, and dispatch events. Simulated timings are for debugging only.
+
+### Live deployments
+
+Install the client with `python -m pip install -e '.[live]'`. You need compatible model services and either an Android bridge with video capture or a direct-connect app. These components are external to this repository.
+
+- **Models.** Set a distinct endpoint for each executor instance in the [SF-S1 profile](../configs/sf-s1.toml). Set `DEEPSEEK_API_KEY` for the Helper or disable it with `helper.enabled = false`.
+- **ADB.** Set `SPECUFRAME_PHONE_DIR` to the bridge directory (default `~/.local/share/specuframe/phone`). Both schedulers default to F80 swipes. Place a compatible JAR in `glide/glide.jar` under that directory. For a legacy D JAR, set `swipe_gesture = "d"` under `[device]`. Without a JAR, use `swipe_gesture = "adb"`. Direct connections rely on the app for gestures.
+- **OCR.** Set `device.video_ocr = false` if you do not have a compatible OCR engine.
+
+Check service endpoints and supervise the device. Model providers may receive instructions, screen images, and extracted text. Keep credentials, pairing material, and session logs private.
