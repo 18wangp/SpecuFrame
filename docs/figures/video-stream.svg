@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="690" viewBox="0 0 1400 690" role="img" aria-labelledby="title desc" xml:lang="en">
+<title id="title">Stream frames ahead of demand</title>
+<desc id="desc">The server picks the latest usable frame, F4, while F5 is still in transit. Inference starts on F4.</desc>
+<rect x="0" y="0" width="1400" height="690" rx="20" fill="#F5F8FC" stroke="none" stroke-width="1.5" />
+<text x="40" y="57" font-family="Arial, Liberation Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start" fill="#142E46">Stream continuously, pick the latest usable frame on demand</text>
+<text x="1360" y="55" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" text-anchor="end" fill="#5F778D">Timing diagram, not to scale</text>
+<path d="M40 111H1358m-11-8 11 8-11 8" fill="none" stroke="#5F778D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="1332" y="97" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#496277">Time</text>
+<rect x="153" y="320" width="1222" height="134" rx="16" fill="#E4ECF5" stroke="none" stroke-width="1.5" />
+<rect x="949" y="322" width="424" height="130" rx="14" fill="#EDF2F8" stroke="none" stroke-width="1.5" />
+<path d="M932 110V533" fill="none" stroke="#00765F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" />
+<rect x="823" y="79" width="218" height="40" rx="20" fill="#00765F" stroke="none" stroke-width="1.5" />
+<text x="932" y="107" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#FFFFFF">Frame requested</text>
+<text x="89" y="183" font-family="Arial, Liberation Sans, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#142E46">Phone</text>
+<text x="89" y="216" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#496277">Capture</text>
+<text x="89" y="378" font-family="Arial, Liberation Sans, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#142E46">Server</text>
+<text x="89" y="411" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#496277">Frame buffer</text>
+<text x="89" y="554" font-family="Arial, Liberation Sans, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#142E46">Model</text>
+<text x="89" y="587" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#496277">On demand</text>
+<text x="89" y="289" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#B34A11">Transfer</text>
+<rect x="168" y="141" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="180" y="153" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="186" y="159" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="186" y="171" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="204" y="171" width="15" height="8" rx="2" fill="#8DA8C3" stroke="none" stroke-width="1.5" />
+<rect x="222" y="171" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="212" y="226" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F1</text>
+<rect x="280" y="337" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="292" y="349" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="298" y="355" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="298" y="367" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="316" y="367" width="15" height="8" rx="2" fill="#8DA8C3" stroke="none" stroke-width="1.5" />
+<rect x="334" y="367" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="324" y="422" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F1</text>
+<path d="M212 244L324 331m-14-1 14 1-5-13" fill="none" stroke="#D78C50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="334" y="141" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="346" y="153" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="352" y="159" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="352" y="168" width="15" height="4" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="370" y="168" width="15" height="4" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="388" y="168" width="15" height="4" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="352" y="175" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="370" y="175" width="15" height="8" rx="2" fill="#7197C2" stroke="none" stroke-width="1.5" />
+<rect x="388" y="175" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="378" y="226" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F2</text>
+<rect x="446" y="337" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="458" y="349" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="464" y="355" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="464" y="364" width="15" height="4" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="482" y="364" width="15" height="4" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="500" y="364" width="15" height="4" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="464" y="371" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="482" y="371" width="15" height="8" rx="2" fill="#7197C2" stroke="none" stroke-width="1.5" />
+<rect x="500" y="371" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="490" y="422" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F2</text>
+<path d="M378 244L490 331m-14-1 14 1-5-13" fill="none" stroke="#D78C50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="500" y="141" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="512" y="153" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="518" y="159" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="518" y="168" width="15" height="8" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="536" y="168" width="15" height="8" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="554" y="168" width="15" height="8" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="518" y="179" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="536" y="179" width="15" height="8" rx="2" fill="#507FBD" stroke="none" stroke-width="1.5" />
+<rect x="554" y="179" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="544" y="226" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F3</text>
+<rect x="612" y="337" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="624" y="349" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="630" y="355" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="630" y="364" width="15" height="8" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="648" y="364" width="15" height="8" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="666" y="364" width="15" height="8" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="630" y="375" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="648" y="375" width="15" height="8" rx="2" fill="#507FBD" stroke="none" stroke-width="1.5" />
+<rect x="666" y="375" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="656" y="422" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F3</text>
+<path d="M544 244L656 331m-14-1 14 1-5-13" fill="none" stroke="#D78C50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="666" y="141" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="678" y="153" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="684" y="159" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="684" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="702" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="720" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="684" y="183" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="702" y="183" width="15" height="8" rx="2" fill="#477EB7" stroke="none" stroke-width="1.5" />
+<rect x="720" y="183" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="710" y="226" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F4</text>
+<rect x="778" y="337" width="88" height="100" rx="12" fill="#DCFAEF" stroke="#00765F" stroke-width="3" />
+<rect x="790" y="349" width="64" height="44" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1.5" />
+<rect x="796" y="355" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="796" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="814" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="832" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="796" y="379" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="814" y="379" width="15" height="8" rx="2" fill="#00765F" stroke="none" stroke-width="1.5" />
+<rect x="832" y="379" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="822" y="422" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#00765F">F4</text>
+<path d="M710 244L822 331m-14-1 14 1-5-13" fill="none" stroke="#D78C50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="832" y="141" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="844" y="153" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="850" y="159" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="850" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="868" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="886" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="850" y="183" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="868" y="183" width="15" height="8" rx="2" fill="#477EB7" stroke="none" stroke-width="1.5" />
+<rect x="886" y="183" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="876" y="226" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F5</text>
+<rect x="944" y="337" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="956" y="349" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="962" y="355" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="962" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="980" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="998" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="962" y="379" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="980" y="379" width="15" height="8" rx="2" fill="#477EB7" stroke="none" stroke-width="1.5" />
+<rect x="998" y="379" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<text x="988" y="422" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F5</text>
+<path d="M876 244L988 331m-14-1 14 1-5-13" fill="none" stroke="#B34A11" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="998" y="141" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="1010" y="153" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="1016" y="159" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="1016" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1034" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1052" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1016" y="183" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="1034" y="183" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="1052" y="183" width="15" height="8" rx="2" fill="#477EB7" stroke="none" stroke-width="1.5" />
+<text x="1042" y="226" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F6</text>
+<rect x="1110" y="337" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="1122" y="349" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="1128" y="355" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="1128" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1146" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1164" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1128" y="379" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="1146" y="379" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="1164" y="379" width="15" height="8" rx="2" fill="#477EB7" stroke="none" stroke-width="1.5" />
+<text x="1154" y="422" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F6</text>
+<path d="M1042 244L1154 331m-14-1 14 1-5-13" fill="none" stroke="#D78C50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="1164" y="141" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="1176" y="153" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="1182" y="159" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="1182" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1200" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1218" y="168" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1182" y="183" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="1200" y="183" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="1218" y="183" width="15" height="8" rx="2" fill="#477EB7" stroke="none" stroke-width="1.5" />
+<text x="1208" y="226" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F7</text>
+<rect x="1276" y="337" width="88" height="100" rx="12" fill="#FFFFFF" stroke="#B5C8DA" stroke-width="1.7" />
+<rect x="1288" y="349" width="64" height="44" rx="5" fill="#F1F5F9" stroke="none" stroke-width="1.5" />
+<rect x="1294" y="355" width="35" height="5" rx="2" fill="#B0C5D7" stroke="none" stroke-width="1.5" />
+<rect x="1294" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1312" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1330" y="364" width="15" height="12" rx="2" fill="#D3E0EB" stroke="none" stroke-width="1.5" />
+<rect x="1294" y="379" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="1312" y="379" width="15" height="8" rx="2" fill="#C3D4E5" stroke="none" stroke-width="1.5" />
+<rect x="1330" y="379" width="15" height="8" rx="2" fill="#477EB7" stroke="none" stroke-width="1.5" />
+<text x="1320" y="422" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">F7</text>
+<path d="M1208 244L1320 331m-14-1 14 1-5-13" fill="none" stroke="#D78C50" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<circle cx="932" cy="287.5" r="7.5" fill="#B34A11" stroke="#FFFFFF" stroke-width="2.5" />
+<rect x="957" y="266" width="109" height="37" rx="9" fill="#FFE6CA" stroke="none" stroke-width="1.5" />
+<text x="1011" y="292" font-family="Arial, Liberation Sans, sans-serif" font-size="16" font-weight="700" text-anchor="middle" fill="#B34A11">F5 in transit</text>
+<path d="M941 287L957 284" fill="none" stroke="#B34A11" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<path d="M822 439V468Q822 485 839 485H913Q932 485 932 504V531m-8-10 8 10 8-10" fill="none" stroke="#00765F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="803" y="493" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="end" fill="#00765F">Pick F4</text>
+<rect x="165" y="532" width="370" height="65" rx="10" fill="#DBE8FC" stroke="none" stroke-width="1.5" />
+<text x="350" y="574" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2455AB">Previous prediction</text>
+<rect x="540" y="532" width="387" height="65" rx="10" fill="#E2EAF1" stroke="none" stroke-width="1.5" />
+<text x="733" y="574" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="500" text-anchor="middle" fill="#496277">Execute action</text>
+<rect x="932" y="532" width="427" height="65" rx="10" fill="#2455AB" stroke="none" stroke-width="1.5" />
+<text x="1145" y="574" font-family="Arial, Liberation Sans, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#FFFFFF">Start inference on F4</text>
+<circle cx="932" cy="532" r="6" fill="#00765F" stroke="#FFFFFF" stroke-width="2" />
+<text x="700" y="655" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="500" text-anchor="middle" fill="#142E46">F4 is ready when the model needs it. Inference starts while later frames are still arriving.</text>
+</svg>

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="850" viewBox="0 0 1460 850" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+<title id="title">点击坐标失效后，直接执行与串行重试的时延对比</title>
+<desc id="desc">模型在第一帧看见最新，推理结束时原位置已变成喜剧。直接执行会误点，可能还需多轮纠错。下发前校验可以丢弃无效点击，串行执行器随后才重新获取观察、推理并校验，最后点击最新。</desc>
+<rect x="0" y="0" width="1460" height="850" rx="22" fill="#F5F8FC" stroke="none" stroke-width="1.5"/>
+<text x="44" y="61" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="35" font-weight="700" text-anchor="start" fill="#142E46">动作失效产生的额外时延</text>
+<text x="1416" y="59" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#60778D">时序示意，非实测比例</text>
+<rect x="33" y="90" width="1394" height="257" rx="19" fill="#FFFFFF" stroke="#DAE4EC" stroke-width="1.5"/>
+<rect x="75" y="110" width="234" height="216" rx="15" fill="#FFFFFF" stroke="#007563" stroke-width="2.2"/>
+<rect x="87" y="125" width="44" height="32" rx="8" fill="#007563" stroke="none" stroke-width="1.5"/>
+<text x="109" y="149" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F1</text>
+<text x="216" y="150" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#007563">采集截图</text>
+<path d="M88 171h208" fill="none" stroke="#CCDAE6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="84" y="189" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7"/>
+<text x="118" y="219" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">综合</text>
+<rect x="158" y="189" width="68" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7"/>
+<text x="192" y="219" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#007563">最新</text>
+<rect x="232" y="189" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7"/>
+<text x="266" y="219" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">评分</text>
+<circle cx="219" cy="194" r="12" fill="#FFFFFF" stroke="#007563" stroke-width="3"/>
+<circle cx="219" cy="194" r="5.5" fill="#007563" stroke="none" stroke-width="2"/>
+<text x="192" y="293" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#60778D">模型输入画面</text>
+<rect x="331" y="110" width="234" height="216" rx="15" fill="#FFFFFF" stroke="#CCDAE6" stroke-width="2.2"/>
+<rect x="343" y="125" width="44" height="32" rx="8" fill="#466078" stroke="none" stroke-width="1.5"/>
+<text x="365" y="149" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F2</text>
+<text x="472" y="150" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#466078">筛选栏展开</text>
+<path d="M344 171h208" fill="none" stroke="#CCDAE6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="340" y="191" width="68" height="21" rx="7" fill="#E6EBF1" stroke="none" stroke-width="1.5"/>
+<rect x="414" y="191" width="68" height="21" rx="7" fill="#E6EBF1" stroke="none" stroke-width="1.5"/>
+<rect x="488" y="191" width="68" height="21" rx="7" fill="#E6EBF1" stroke="none" stroke-width="1.5"/>
+<rect x="340" y="225" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7"/>
+<text x="374" y="255" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">综合</text>
+<rect x="414" y="225" width="68" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7"/>
+<text x="448" y="255" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#007563">最新</text>
+<rect x="488" y="225" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7"/>
+<text x="522" y="255" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">评分</text>
+<path d="M448 278v23m-7-7 7 7 7-7" fill="none" stroke="#007563" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="587" y="110" width="234" height="216" rx="15" fill="#FFFFFF" stroke="#B82B33" stroke-width="2.2"/>
+<rect x="599" y="125" width="44" height="32" rx="8" fill="#B82B33" stroke="none" stroke-width="1.5"/>
+<text x="621" y="149" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F3</text>
+<text x="728" y="150" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#B82B33">推理结束</text>
+<path d="M600 171h208" fill="none" stroke="#CCDAE6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="596" y="189" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7"/>
+<text x="630" y="219" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">全部</text>
+<rect x="670" y="189" width="68" height="44" rx="9" fill="#FFE4E2" stroke="#B82B33" stroke-width="1.7"/>
+<text x="704" y="219" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#B82B33">喜剧</text>
+<rect x="744" y="189" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7"/>
+<text x="778" y="219" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">悬疑</text>
+<rect x="596" y="259" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7"/>
+<text x="630" y="289" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">综合</text>
+<rect x="670" y="259" width="68" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7"/>
+<text x="704" y="289" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#007563">最新</text>
+<rect x="744" y="259" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7"/>
+<text x="778" y="289" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">评分</text>
+<circle cx="731" cy="194" r="12" fill="#FFFFFF" stroke="#B82B33" stroke-width="3"/>
+<circle cx="731" cy="194" r="5.5" fill="#B82B33" stroke="none" stroke-width="2"/>
+<path d="M313 223H327m-9 -7l9 7-9 7" fill="none" stroke="#60778D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M569 223H583m-9 -7l9 7-9 7" fill="none" stroke="#60778D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="878" y="151" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#142E46">同一坐标，目标已经改变</text>
+<path d="M837 211H886" fill="none" stroke="#B82B33" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/>
+<circle cx="888" cy="211" r="12" fill="#FFFFFF" stroke="#B82B33" stroke-width="3"/>
+<circle cx="888" cy="211" r="5.5" fill="#B82B33" stroke="none" stroke-width="2"/>
+<text x="923" y="220" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#B82B33">原坐标现在指向“喜剧”</text>
+<path d="M837 281H886" fill="none" stroke="#007563" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/>
+<circle cx="888" cy="281" r="12" fill="#FFFFFF" stroke="#007563" stroke-width="3"/>
+<circle cx="888" cy="281" r="5.5" fill="#007563" stroke="none" stroke-width="2"/>
+<text x="923" y="290" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#007563">“最新”已移到下一行</text>
+<path d="M192 326V371" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<path d="M448 326V371" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<path d="M704 326V371" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"/>
+<path d="M42 374H1418m-9 -7l9 7-9 7" fill="none" stroke="#60778D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1408" y="407" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="500" text-anchor="end" fill="#60778D">时间</text>
+<path d="M192 374V384M192 420V726" fill="none" stroke="#A5B9C9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 7"/>
+<path d="M704 374V384M704 420V726" fill="none" stroke="#A5B9C9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 7"/>
+<circle cx="192" cy="374" r="6" fill="#FFFFFF" stroke="#60778D" stroke-width="2.5"/>
+<circle cx="448" cy="374" r="6" fill="#FFFFFF" stroke="#60778D" stroke-width="2.5"/>
+<circle cx="704" cy="374" r="6" fill="#FFFFFF" stroke="#60778D" stroke-width="2.5"/>
+<text x="192" y="410" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="500" text-anchor="middle" fill="#466078">首次观察</text>
+<text x="704" y="410" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#B82B33">模型返回旧坐标</text>
+<text x="102" y="471" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#142E46">直接执行</text>
+<text x="102" y="502" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="500" text-anchor="middle" fill="#B82B33">发生误点</text>
+<rect x="194" y="444" width="164" height="66" rx="9" fill="#FFDFBE" stroke="none" stroke-width="1.5"/>
+<text x="276.0" y="486" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#A3430D">观察传输</text>
+<rect x="362" y="444" width="340" height="66" rx="9" fill="#D7E6FF" stroke="none" stroke-width="1.5"/>
+<text x="532.0" y="486" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2254A9">模型推理</text>
+<text x="102" y="683" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#142E46">下发前校验</text>
+<text x="102" y="714" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="500" text-anchor="middle" fill="#007563">避免误点</text>
+<rect x="194" y="656" width="164" height="66" rx="9" fill="#FFDFBE" stroke="none" stroke-width="1.5"/>
+<text x="276.0" y="698" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#A3430D">观察传输</text>
+<rect x="362" y="656" width="340" height="66" rx="9" fill="#D7E6FF" stroke="none" stroke-width="1.5"/>
+<text x="532.0" y="698" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2254A9">模型推理</text>
+<rect x="706" y="444" width="168" height="66" rx="9" fill="#FFE1E1" stroke="none" stroke-width="1.5"/>
+<text x="790.0" y="486" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#B82B33">误点“喜剧”</text>
+<rect x="878" y="444" width="164" height="66" rx="9" fill="#FFDFBE" stroke="none" stroke-width="1.5"/>
+<text x="960.0" y="486" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#A3430D">重新观察</text>
+<rect x="1046" y="444" width="232" height="66" rx="9" fill="#D7E6FF" stroke="none" stroke-width="1.5"/>
+<text x="1162.0" y="486" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2254A9">模型推理</text>
+<rect x="1282" y="444" width="104" height="66" rx="9" fill="#FFE1E1" stroke="none" stroke-width="1.5"/>
+<text x="1334.0" y="486" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#B82B33">纠错</text>
+<circle cx="1397" cy="477" r="3.2" fill="#B82B33" stroke="none" stroke-width="2"/>
+<circle cx="1409" cy="477" r="3.2" fill="#B82B33" stroke="none" stroke-width="2"/>
+<circle cx="1421" cy="477" r="3.2" fill="#B82B33" stroke="none" stroke-width="2"/>
+<path d="M876 523v13H1420v-13" fill="none" stroke="#B82B33" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1148.0" y="571" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#B82B33">额外纠错开销，可能持续多轮</text>
+<path d="M42 597H1418" fill="none" stroke="#D3DEE9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="706" y="656" width="86" height="66" rx="9" fill="#EAE0FA" stroke="none" stroke-width="1.5"/>
+<text x="749.0" y="698" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#6943A4">校验</text>
+<rect x="796" y="656" width="164" height="66" rx="9" fill="#FFDFBE" stroke="none" stroke-width="1.5"/>
+<text x="878.0" y="698" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#A3430D">重新观察</text>
+<rect x="964" y="656" width="232" height="66" rx="9" fill="#D7E6FF" stroke="none" stroke-width="1.5"/>
+<text x="1080.0" y="698" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2254A9">模型推理</text>
+<rect x="1200" y="656" width="86" height="66" rx="9" fill="#EAE0FA" stroke="none" stroke-width="1.5"/>
+<text x="1243.0" y="698" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#6943A4">校验</text>
+<rect x="1290" y="656" width="132" height="66" rx="9" fill="#CFF3E7" stroke="none" stroke-width="1.5"/>
+<text x="1356.0" y="698" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#007563">点击“最新”</text>
+<path d="M794 644V741" fill="none" stroke="#B82B33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5"/>
+<circle cx="794" cy="642" r="16" fill="#B82B33" stroke="#FFFFFF" stroke-width="2"/>
+<path d="M789 637l10 10m0-10l-10 10" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="824" y="649" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#B82B33">丢弃旧坐标，开始重试</text>
+<circle cx="1288" cy="641" r="16" fill="#007563" stroke="#FFFFFF" stroke-width="2"/>
+<path d="M1281 641l5 6 10-12" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1313" y="649" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#007563">校验通过</text>
+<path d="M794 736v13H1288v-13" fill="none" stroke="#6943A4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1041.0" y="784" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#6943A4">串行重试开销</text>
+<text x="44" y="818" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#466078">两条路径从同一张截图开始。串行执行器在首次校验失败后，才会请求新的观察。</text>
+</svg>

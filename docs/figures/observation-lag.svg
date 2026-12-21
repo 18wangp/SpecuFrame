@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="792" viewBox="0 0 1320 792" role="img" aria-labelledby="title desc" xml:lang="en">
+<title id="title">How transfer adds to observation lag</title>
+<desc id="desc">The model receives F1 when the screen already shows F2. By F4, Newest has moved and the original tap hits Comedy.</desc>
+<rect x="0" y="0" width="1320" height="792" rx="20" fill="#F5F8FC" stroke="none" stroke-width="1.5" />
+<text x="38" y="57" font-family="Arial, Liberation Sans, sans-serif" font-size="32" font-weight="700" text-anchor="start" fill="#142E46">The model sees F1. The tap lands on F4.</text>
+<text x="1280" y="53" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="end" fill="#60778D">Timing diagram, not to scale</text>
+<rect x="38" y="89" width="148" height="57" rx="7" fill="#DDE6EF" stroke="none" stroke-width="1.5" />
+<text x="112.0" y="126" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#466078">Request</text>
+<rect x="186" y="89" width="316" height="57" rx="7" fill="#FFDFBE" stroke="none" stroke-width="1.5" />
+<text x="344.0" y="126" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#B3470B">Transfer</text>
+<rect x="502" y="89" width="632" height="57" rx="7" fill="#D7E6FF" stroke="none" stroke-width="1.5" />
+<text x="818.0" y="126" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2559B6">Inference</text>
+<path d="M1134 118H1278 M1268 108l11 10-11 10" fill="none" stroke="#466078" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="1214" y="101" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#60778D">Time</text>
+<path d="M186 148V225" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<path d="M186 554V613" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<path d="M502 148V225" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<path d="M502 554V613" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<path d="M818 148V225" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<path d="M818 554V613" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<path d="M1134 148V225" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<path d="M1134 554V613" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<circle cx="186" cy="146" r="6" fill="#007563" stroke="#FFFFFF" stroke-width="2" />
+<rect x="120" y="166" width="132" height="37" rx="0" fill="#F5F8FC" stroke="none" stroke-width="1.5" />
+<text x="186" y="193" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#007563">Capture F1</text>
+<circle cx="502" cy="146" r="6" fill="#B3470B" stroke="#FFFFFF" stroke-width="2" />
+<rect x="436" y="166" width="132" height="37" rx="0" fill="#F5F8FC" stroke="none" stroke-width="1.5" />
+<text x="502" y="193" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#B3470B">Receive F1</text>
+<circle cx="1134" cy="146" r="6" fill="#BE3135" stroke="#FFFFFF" stroke-width="2" />
+<rect x="1068" y="166" width="132" height="37" rx="0" fill="#F5F8FC" stroke="none" stroke-width="1.5" />
+<text x="1134" y="193" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#BE3135">Tap</text>
+<rect x="49" y="224" width="274" height="327" rx="18" fill="#FFFFFF" stroke="#007563" stroke-width="2.4" />
+<rect x="65" y="239" width="48" height="33" rx="9" fill="#007563" stroke="none" stroke-width="1.5" />
+<text x="89" y="263" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F1</text>
+<text x="207" y="264" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#007563">Model input</text>
+<path d="M64 289h244" fill="none" stroke="#CCDAE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="73" y="326" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#142E46">Filters</text>
+<path d="M280 315l8 7 8-7" fill="none" stroke="#60778D" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="66" y="349" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="103" y="379" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="500" text-anchor="middle" fill="#466078">Best</text>
+<rect x="149" y="349" width="74" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7" />
+<text x="186" y="379" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#007563">Newest</text>
+<rect x="232" y="349" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="269" y="379" font-family="Arial, Liberation Sans, sans-serif" font-size="17" font-weight="500" text-anchor="middle" fill="#466078">Rating</text>
+<circle cx="216" cy="353" r="13" fill="#FFFFFF" stroke="#007563" stroke-width="3.5" />
+<circle cx="216" cy="353" r="6" fill="#007563" stroke="none" stroke-width="2" />
+<text x="186" y="523" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#007563">Target is Newest</text>
+<rect x="365" y="224" width="274" height="327" rx="18" fill="#FFFFFF" stroke="#CCDAE6" stroke-width="1.6" />
+<rect x="381" y="239" width="48" height="33" rx="9" fill="#466078" stroke="none" stroke-width="1.5" />
+<text x="405" y="263" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F2</text>
+<text x="523" y="264" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#466078">Row expands</text>
+<path d="M380 289h244" fill="none" stroke="#CCDAE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="389" y="326" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#142E46">Filters</text>
+<path d="M596 322l8-7 8 7" fill="none" stroke="#60778D" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="382" y="344" width="74" height="15" rx="6" fill="#E7EDF4" stroke="none" stroke-width="1.5" />
+<rect x="465" y="344" width="74" height="15" rx="6" fill="#E7EDF4" stroke="none" stroke-width="1.5" />
+<rect x="548" y="344" width="74" height="15" rx="6" fill="#E7EDF4" stroke="none" stroke-width="1.5" />
+<rect x="382" y="375" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="419" y="405" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="500" text-anchor="middle" fill="#466078">Best</text>
+<rect x="465" y="375" width="74" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7" />
+<text x="502" y="405" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#007563">Newest</text>
+<rect x="548" y="375" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="585" y="405" font-family="Arial, Liberation Sans, sans-serif" font-size="17" font-weight="500" text-anchor="middle" fill="#466078">Rating</text>
+<path d="M530 424v19m-6-6 6 6 6-6" fill="none" stroke="#007563" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="502" y="523" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">Transfer complete</text>
+<rect x="681" y="224" width="274" height="327" rx="18" fill="#FFFFFF" stroke="#CCDAE6" stroke-width="1.6" />
+<rect x="697" y="239" width="48" height="33" rx="9" fill="#466078" stroke="none" stroke-width="1.5" />
+<text x="721" y="263" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F3</text>
+<text x="839" y="264" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#466078">Sort row shifts</text>
+<path d="M696 289h244" fill="none" stroke="#CCDAE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="705" y="326" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#142E46">Filters</text>
+<path d="M912 322l8-7 8 7" fill="none" stroke="#60778D" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="698" y="349" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="735" y="379" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="500" text-anchor="middle" fill="#466078">All</text>
+<rect x="781" y="349" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="818" y="379" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="500" text-anchor="middle" fill="#466078">Comedy</text>
+<rect x="864" y="349" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="901" y="379" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="500" text-anchor="middle" fill="#466078">Mystery</text>
+<rect x="698" y="412" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="735" y="442" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="500" text-anchor="middle" fill="#466078">Best</text>
+<rect x="781" y="412" width="74" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7" />
+<text x="818" y="442" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#007563">Newest</text>
+<rect x="864" y="412" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="901" y="442" font-family="Arial, Liberation Sans, sans-serif" font-size="17" font-weight="500" text-anchor="middle" fill="#466078">Rating</text>
+<path d="M846 461v19m-6-6 6 6 6-6" fill="none" stroke="#007563" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="818" y="523" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#466078">Inferring next tap</text>
+<rect x="997" y="224" width="274" height="327" rx="18" fill="#FFFFFF" stroke="#BE3135" stroke-width="2.4" />
+<rect x="1013" y="239" width="48" height="33" rx="9" fill="#BE3135" stroke="none" stroke-width="1.5" />
+<text x="1037" y="263" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F4</text>
+<text x="1155" y="264" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#BE3135">At dispatch</text>
+<path d="M1012 289h244" fill="none" stroke="#CCDAE6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="1021" y="326" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#142E46">Filters</text>
+<path d="M1228 322l8-7 8 7" fill="none" stroke="#60778D" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="1014" y="349" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="1051" y="379" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="500" text-anchor="middle" fill="#466078">All</text>
+<rect x="1097" y="349" width="74" height="44" rx="9" fill="#FFE4E2" stroke="#BE3135" stroke-width="1.7" />
+<text x="1134" y="379" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#BE3135">Comedy</text>
+<rect x="1180" y="349" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="1217" y="379" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="500" text-anchor="middle" fill="#466078">Mystery</text>
+<rect x="1014" y="433" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="1051" y="463" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="500" text-anchor="middle" fill="#466078">Best</text>
+<rect x="1097" y="433" width="74" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7" />
+<text x="1134" y="463" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#007563">Newest</text>
+<rect x="1180" y="433" width="74" height="44" rx="9" fill="#EDF2F7" stroke="none" stroke-width="1.7" />
+<text x="1217" y="463" font-family="Arial, Liberation Sans, sans-serif" font-size="17" font-weight="500" text-anchor="middle" fill="#466078">Rating</text>
+<circle cx="1164" cy="353" r="13" fill="#FFFFFF" stroke="#BE3135" stroke-width="3.5" />
+<circle cx="1164" cy="353" r="6" fill="#BE3135" stroke="none" stroke-width="2" />
+<path d="M1162 399v26m-6-6 6 6 6-6" fill="none" stroke="#007563" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="1134" y="523" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#BE3135">Tap hits Comedy</text>
+<path d="M332 386h22m-8-8 8 8-8 8" fill="none" stroke="#8CA2B8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<path d="M648 386h22m-8-8 8 8-8 8" fill="none" stroke="#8CA2B8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<path d="M964 386h22m-8-8 8 8-8 8" fill="none" stroke="#8CA2B8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="186" y="596" width="316" height="55" rx="7" fill="#FFDFBE" stroke="none" stroke-width="1.5" />
+<rect x="502" y="596" width="632" height="55" rx="7" fill="#D7E6FF" stroke="none" stroke-width="1.5" />
+<text x="344" y="632" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#B3470B">Transfer time</text>
+<text x="818" y="632" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#2559B6">Inference time</text>
+<path d="M186 664v14h948v-14" fill="none" stroke="#142E46" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="660" y="722" font-family="Arial, Liberation Sans, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#142E46">Time from capture to tap ≈ transfer time + inference time</text>
+<text x="660" y="764" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="400" text-anchor="middle" fill="#466078">The clock starts at capture. Encoding, action parsing, and dispatch overhead are omitted.</text>
+</svg>

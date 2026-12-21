@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite the version of SpecuFrame used in your work."
+type: software
+title: "SpecuFrame: Low-Latency GUI Agents via Speculative Parallel Inference"
+authors:
+  - name: "SpecuFrame contributors"
+version: "0.1.0"
+license: MIT
+repository-code: "https://github.com/18wangp/SpecuFrame"
+keywords:
+  - GUI agents
+  - Android
+  - parallel inference
+  - action validation

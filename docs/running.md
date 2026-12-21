@@ -1,0 +1,117 @@
+# 接入与实验
+
+## 模型
+
+配置文件开头的 `preferences` 默认为空。按需在第一个 TOML 表头之前填写偏好。避免在公开配置中保存个人信息或密钥。
+
+```bash
+python3 -m pip install -e '.[live]'
+python3 -m unittest discover -s tests -v
+```
+
+真实请求使用 OpenAI 兼容的 vLLM 聊天接口，服务需支持原生工具调用、流式 usage 和图片 UUID。示例配置假设本机端口 8000 和 8001 分别提供 Qwen4 服务，思考关闭，采用双坐标滑动。服务地址、模型名及密钥环境变量名在 TOML 中配置。启动时读取每个地址的 `/models`。执行器密钥默认取自 `MOBILE_AGENT_API_KEY`，本地服务可留空。
+
+Helper 默认从 `DEEPSEEK_API_KEY` 读取凭据，通过 Messages 和 Files 接口发送会话与画面，普通审阅允许后台联网。结束和求助审查可读取已有联网结果，不发起新搜索。关闭 Helper 后不创建客户端，也不需要该凭据。图片优先使用 libvips，缺失时使用 Pillow，可用 `SPECUFRAME_LIBVIPS` 指向指定动态库。
+
+启动真实运行前核对配置中的服务、偏好和设备。真实模型会收到指令、历史画面和相关文字。只有用户确认直连共享后，App 才开始传输画面。会话目录包含真实的画面、指令和回复，请保存在私有路径，不要发布。
+
+## 选择执行器路径
+
+默认 [SF-S1](../configs/sf-s1.toml) 适合模型实例有限时按步调度。[SF-S2](../configs/sf-s2.toml) 适合有充足模型实例维持连续发起节奏的场景。在同一份配置的 `[executor]` 段中选择路径。以下示例开启 SF-S2 并复核跨步结果。
+
+```toml
+[executor]
+execution = "SF-S2"
+stagger_ms = 100
+repeat_delay_ms = 100
+reuse_cross_step = true
+prefill = "off"
+
+[context]
+compaction = "sync"
+wait_for_sync = false
+```
+
+SF-S2 在每条新指令开始时立即启动首个实例，其余实例按 `stagger_ms` 依次启动。已启动的实例从模型返回时开始计时，经过 `repeat_delay_ms` 后可再次取帧。设为 0 时没有额外等待。一个实例再次发起请求不会推迟其他实例首次启动的时间。两个参数均为非负整数，单位为毫秒。SF-S1 的 `stagger_ms` 仍控制步内相邻请求的发起间隔，`repeat_delay_ms` 仅作用于 SF-S2。
+
+省略 `context.compaction` 或设置为 `"auto"` 时，SF-S1 默认分组换班，SF-S2 和串行默认统一切换历史。Python 中通过 `cfg.compaction` 查看生效的模式。显式指定的 `rolling`、`sync` 或 `off` 优先。旧配置如写有 `compaction = "rolling"`，切换到 SF-S2 时应一并改为 `"sync"` 或 `"auto"`。
+
+`context.wait_for_sync` 控制统一切换历史后是否等待全组完成推理。SF-S2 默认关闭，实例再次就绪时取用最新画面，首个通过校验的结果即可下发。开启后，压缩步须等每个实例都完成一次使用新历史的推理。分组换班流程保持原样。
+
+将 `reuse_cross_step` 改为 `false` 即可丢弃跨步结果，旧请求仍运行至返回。切回 SF-S1 默认配置时使用 [sf-s1.toml](../configs/sf-s1.toml)。两条路径默认都检查点击后的画面稳定性。SF-S1 在下一步首发前等待，SF-S2 在下一步候选复核前等待。
+
+兼容示例 `stage2.toml` 与 SF-S1 设置相同。旧的 `cancel_on_accept` 和 `continuous` 分别映射为 SF-S1 和 SF-S2。旧 `continuous` 若未指定策略，仍按原默认丢弃跨步结果。`late_policy = "discard"` 和 `"revalidate"` 分别对应 `reuse_cross_step = false` 和 `true`。新旧字段只保留一个。
+
+## ADB 与设备桥
+
+下列外部组件不随仓库分发。只验证调度器时，可直接使用[离线回放](../README.zh-CN.md)。
+
+需要已启动的兼容 Android 动作桥、adb 和视频采集组件。默认的 F80 滑动还依赖单独的手势组件。设置 `SPECUFRAME_PHONE_DIR` 指向部署目录，默认值为 `~/.local/share/specuframe/phone`。目录包含以下文件。
+
+- `runtime/connection.json` 包含设备序列号、ADB 服务和连接凭据，也可用 `device.phone_connection` 单独指定。
+- `runtime/scrcpy-5.1-signal.jar` 用于带画面确认信号的视频流。关闭信号时使用 `runtime/scrcpy-5.1.jar`。
+- `glide/glide.jar` 提供滑动手势，`launchers/launchers.jar` 获取启动列表。
+
+### 滑动手势
+
+SF-S1 和 SF-S2 默认使用 `[device]` 下的 `swipe_gesture = "f80"`。手机端移动 200 ms 后立即抬手，放行惯性 80 ms，在原路径中点再次按下，20 ms 后发送 `ACTION_CANCEL`。这些是目标时长，实际时间可能受系统调度影响。模型仍只需提供起点和终点。
+
+ADB 模式要求 Glide 支持启动参数 `F80` 并返回 `READY 2 F80`。每行仍发送四个像素坐标，回执为 `OK move_ms total_ms move_events coast_ms press_ms`。使用旧版 JAR 时可显式设置 `swipe_gesture = "d"`（旧名 `"glide"`），在终点停留 100 ms 再抬手。
+
+没有 `glide.jar` 时，可在已有的 `[device]` 段中设置 `swipe_gesture = "adb"`，改用 Android 系统滑动。该设置只替代 Glide，仍需设备桥和视频组件。
+
+直连模式由 App 执行手势，不调用 ADB。旧版 App 只支持 D，后端会记录实际手势并在不匹配时告警，不会重复执行已完成的滑动。
+
+### 启动 ADB 会话
+
+`ADB_SERVER_SOCKET` 与桥接配置应指向同一台设备所用的 ADB 服务。启动后输入文字，运行期间可继续输入，支持 `/stop`、`/new`、`/resume 会话ID`、`/exit`。
+
+```bash
+specuframe chat --config configs/sf-s1.toml
+specuframe benchmark /path/to/your-tasks.jsonl --config configs/sf-s1.toml
+```
+
+批测文件由使用者提供，仓库不包含数据集。批测接受 JSON 数组或 JSONL，每行使用 `task_id` 与 `task_name`，原始指令保持不变。可选应用元数据用于选择动态说明。每个样本使用新会话，同批共用设备和采集通道，样本间保留手机页面。工具结果未知时中止，避免重复输入或点击。运行不会自动解锁、重置应用、启动 GPU 服务或安装手机软件。
+
+## App 直连
+
+需要兼容 voice3 协议的 App、OpenSSL 和用户在手机上的共享确认。用设备可达的本机地址和空闲端口启动新服务，`--ticket` 指向尚未创建的私有文件。此命令会监听网络端口。
+
+```bash
+specuframe direct --host "$PHONE_REACHABLE_IP" --port "$PORT" --ticket "$PRIVATE_DIR/app.ticket" --config configs/sf-s1.toml
+```
+
+通过已有 App 配对导入方式交付一次性文件。默认等待首次配对 600 秒，`--timeout` 只控制首次配对。TLS 证书和重连凭据保存在输出目录下的 `device/credentials`，恢复连接时复用。会话无固定时限。使用 `--once` 可在本次断连后退出。App 文字和语音共用一个消息入口，恢复历史时只回传公开对话。已提交的客户端消息 ID 不会重复执行。
+
+直连只使用 App 提供的画面和动作通道。视频不可用时不会越过直连权限去启动 ADB。ADB 模式保留普通截图及独立 OCR 回退。黑屏时只有同一观察真实附带 UI 树，Helper 才能使用它。
+
+## 视频与 OCR
+
+`SPECUFRAME_OCR_DIR` 默认指向 `~/.local/share/specuframe/ocr`。工作进程使用其中的 `venv/bin/python`、`lib/`、`characters.json` 和与本机 GPU 兼容的 `tiny-*.plan`，需要 PyTorch、TensorRT、OpenCV 和 NumPy。没有这套资源时，在 TOML 的 `[device]` 下设 `video_ocr = false`，明确使用纯视觉输入。视频匹配使用帧标识及几何尺寸。OCR 坐标从原始视频帧按截图尺寸转换到 0–1000，点击下发时才转换到物理像素。
+
+## 回放和比较
+
+观察时延可以分两段看。视频流的同帧 OCR 如附带灰度缩略图，页面等待和候选校验直接复用它。任一侧缺少缩略图时，两张图都从 JPEG 解码，避免混用亮度范围。模型仍收到原尺寸截图和 OCR。
+
+点击等待默认检查相邻帧稳定性（`device.stable_click_transition = true`）。从手机回执后 50 ms 开始检查，最晚等到 150 ms，实际取帧与调度可能有额外开销。画面主体大幅变化时，连续两张不同时间戳的画面相对点击前都变化至少 2%，且相互变化不超过 0.05%，即可提前结束等待。两张画面的估计采集时间都应在回执之后。设为 `false` 时，单帧主体变化达到 2% 即可提前结束等待。
+
+`device.early_click_settle` 默认开启，独立控制小范围更新。若点击附近以外的变化达到 0.3%，且回执后连续两张不同时间戳的有效画面之间变化不超过 0.05%，也可提前结束等待。两项设置都不放宽工具下发前的校验，不影响滑动或显式 wait。
+
+`specuframe report` 的 `click_settle_reasons` 分别统计单帧变化（changed）、连续帧稳定（stable_large、stable_small）、到达等待上限（deadline）和尺寸变化（geometry）。`milliseconds.click_settle` 是点击回执后的等待耗时。持续推理模式下它约束采纳前的复核，模型请求可能已经发出。
+
+`click_breakdown_ms` 统计相邻点击之间的六段耗时。依次为上次点击到回执、回执到首个请求、首个请求到获胜请求发起、获胜请求到校验开始、校验、校验结束到下发。各段平均值可相加。仅计入时序完整且无重叠的样本。持续推理时，重叠的点击仍计入 `click_mean_ms`。校验还可在 `milliseconds.reference` 和 `milliseconds.compare` 中分别查看取参照帧和比较的分布。
+
+```bash
+specuframe replay --config configs/sf-s1.toml --trajectory /path/to/execute.jsonl
+specuframe report runs/SESSION_ID
+```
+
+轨迹回放读取同目录截图和历史工具调用，按已记录的动作顺序驱动运行时，使用该步截图作为复核帧。需要完整、步号连续、以结束或求助收尾的记录。这可以发现格式、坐标和历史构造问题。它无法重现当时的页面过渡，也不能测量真实模型的准确度或延时。
+
+`session.jsonl` 记录用户消息、已采纳工具和回执、有效建议、摘要检查点、正式答复。`trace.jsonl` 使用进程内单调时钟，记录请求、验证、获胜、设备下发、预填充等待及换班。统计相邻点击时只计算同一轮指令中相邻的两次点击下发。
+
+`cache.shared = true` 要求事先配置兼容的服务端 KV 连接器。客户端核对模型名、根路径、上下文容量及各服务的 `/metrics`，使用会话内一致的图像标识，仍按实例独立维护图片上传确认。关闭时记录可获得的服务器外部缓存计数器差值。服务端计数可能包括其他客户端，不能由此断言某个请求命中远端。仅有该开关无法在服务器上安装或启用连接器。前缀排序是客户端估计，实际命中以模型服务返回的 usage 及后端观测为准。
+
+## 依赖来源
+
+Helper 使用的 DSH 网页渲染组件及其第三方许可随包保存在 `specuframe/helper/native/vendor/`。本目录没有复制手机配对凭据、已有会话、OCR 引擎或模型权重。

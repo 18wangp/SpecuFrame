@@ -1,0 +1,375 @@
+"""Staggered launches, serial admission and one winner for any number of replicas."""
+
+import asyncio
+from dataclasses import dataclass, replace
+from time import monotonic
+from ..candidates import Request, Check, LatePolicy, reject_reason
+
+
+@dataclass
+class _Terminal:
+    """Only the admission loop can release this worker to consume its body."""
+
+    name: str
+    worker: asyncio.Task
+    proceed: asyncio.Event
+    delegated: bool = False
+
+
+class Scheduler:
+    def __init__(self, cfg, model, context, device, validator):
+        self.e = cfg.executor
+        self.model, self.ctx, self.device = model, context, device
+        self.validator = validator
+        self.trace = context.trace
+        self.active = {}
+        self.results = asyncio.Queue(maxsize=max(8, self.e.instances * 2))
+        self.resume = asyncio.Event()
+        self.on_first = None
+        self.on_review = None
+        self.window = cfg.device.video_retry_window_ms / 1000
+        self.next_at = 0.0
+        self.started = set()
+        self.seq = 0
+        self.current = None
+        self.previous = None
+        self.continuous = self.e.execution == "SF-S2"
+        self.late_policy = LatePolicy.REVALIDATE if self.e.reuse_cross_step else LatePolicy.DISCARD
+        self.producer = None
+        self.changed = asyncio.Event()
+
+    async def _infer(self, request):
+        i = request.instance
+        terminal = None
+        started = monotonic()
+
+        async def announce(name):
+            nonlocal terminal
+            if terminal is not None or name not in ("answer", "interact"):
+                raise ValueError("Invalid terminal announcement")
+            proposal = _Terminal(name, asyncio.current_task(), asyncio.Event())
+            self.trace(
+                "terminal_name", request=request.request_id, step=request.step.step_id, kind=name
+            )
+            stats = {"name_ms": (monotonic() - started) * 1000}
+            await self.results.put((request, proposal, stats, self.current))
+            terminal = proposal
+            await proposal.proceed.wait()
+
+        try:
+            async with self.model.pool.locks[i]:
+                async with asyncio.timeout(self.e.timeout):
+                    action, stats = await self.model.predict(replace(request, on_terminal=announce))
+                    if terminal and (
+                        action.get("action") != terminal.name
+                        or not isinstance(action.get("text"), str)
+                        or not action["text"].strip()
+                    ):
+                        raise ValueError("Invalid terminal body")
+            result = (action, stats)
+        except asyncio.CancelledError:
+            if not (terminal and terminal.delegated):
+                self.trace("cancel", request=request.request_id, lane=i)
+            raise
+        except Exception as exc:
+            result = (None, {"error": type(exc).__name__})
+        # The announcement already owns this request's queue position.
+        if terminal:
+            return result
+        returned = monotonic()
+        await self.results.put((request, *result, self.current))
+        # Only this lane stays unavailable. Admission and other launches continue.
+        if self.continuous and self.e.repeat_delay_ms:
+            await asyncio.sleep(max(0, returned + self.e.repeat_delay_ms / 1000 - monotonic()))
+        self.changed.set()
+
+    def _choose(self, eligible, step):
+        for i, t in list(self.active.items()):
+            if t.done():
+                del self.active[i]
+        score = self.model.score if self.e.prefill == "off" else lambda i, history: 0
+
+        def choose(group):
+            return self.model.pool.choose(
+                group, self.active, self.ctx.prefills, lambda i: score(i, step.history)
+            )
+
+        if not self.continuous or len(self.started) == self.e.instances:
+            return choose(eligible)
+        # A fast replica can run again before the last replica has started.
+        if monotonic() >= self.next_at:
+            lane = choose(set(eligible) - self.started)
+            if lane is not None:
+                return lane
+        return choose(self.started.intersection(eligible))
+
+    async def _produce(self, step, first, sync):
+        initial = True
+        deadline = None
+        round_id = 1
+        unsent = set(self.ctx.active)
+        pool_start = None
+        while self.current is step:
+            if not self.continuous:
+                await asyncio.sleep(max(0, self.next_at - monotonic()))
+            pool_start = pool_start or monotonic()
+            self.changed.clear()
+            lane = self._choose(unsent if sync else self.ctx.active, step)
+            if lane is None:
+                # Pool, cache and cancelled leases may belong to a previous step.
+                try:
+                    timeout = 0.005
+                    if self.continuous and len(self.started) < self.e.instances:
+                        remaining = self.next_at - monotonic()
+                        if remaining > 0:
+                            timeout = min(timeout, remaining)
+                    async with asyncio.timeout(timeout):
+                        await self.changed.wait()
+                except TimeoutError:
+                    pass
+                continue
+            wait_start = monotonic()
+            pool_wait = (wait_start - pool_start) * 1000
+            pool_start = None
+            obs = first if first is not None else await self.device.observe(step.step_id - 1)
+            if deadline and monotonic() >= deadline and not sync:
+                round_id += 1
+                self.trace("reobserve", step=step.step_id, round_id=round_id)
+                deadline = None
+            if deadline is None and self.window:
+                deadline = monotonic() + self.window
+            first = None
+            if self.current is not step:
+                return
+            if initial and self.on_first:
+                self.on_first(step, obs)
+            initial = False
+            self.seq += 1
+            request = Request(self.seq, lane, step, obs)
+            self.trace(
+                "request",
+                pool_wait_ms=pool_wait,
+                step=step.step_id,
+                request=self.seq,
+                lane=lane,
+                frame=obs.frame_id,
+                epoch=step.epoch,
+                round_id=round_id,
+                instruction=step.instruction_id,
+                observe_ms=(monotonic() - wait_start) * 1000,
+                age_ms=getattr(obs.data, "metrics", {}).get("frame_age_at_read_ms"),
+                estimated_prefix=self.model.score(lane, step.history),
+            )
+            if not self.continuous:
+                self.next_at = monotonic() + self.e.stagger_ms / 1000
+            elif lane not in self.started:
+                self.started.add(lane)
+                self.next_at = monotonic() + self.e.stagger_ms / 1000
+            self.active[lane] = asyncio.create_task(self._infer(request))
+            if sync:
+                unsent.remove(lane)
+                if not unsent:
+                    return
+            if self.e.execution == "serial":
+                await self.resume.wait()
+                self.resume.clear()
+
+    def _result(self, request, step, stats):
+        self.trace(
+            "result",
+            request=request.request_id,
+            lane=request.instance,
+            source=request.step.step_id,
+            step=step.step_id,
+            **stats,
+        )
+
+    async def _validate(self, step, request, action, arrival, proposal):
+        check = None
+        if proposal and request.step is not step:
+            reason = "stale_terminal"
+        elif arrival is not step and arrival is not None:
+            reason = "already_decided"
+        elif request.step is not step and self.late_policy == LatePolicy.DISCARD:
+            reason = "discarded"
+        else:
+            before_check = monotonic()
+            try:
+                latest = await self.device.reference(request, step.step_id - 1)
+            except TimeoutError:
+                latest = None
+            reference_done = monotonic()
+            check = Check(request, action, step, latest, self.previous)
+            reason = (
+                "no_reference"
+                if latest is None
+                else reject_reason(
+                    check,
+                    self.late_policy,
+                    self.validator.validate,
+                    self.validator.allow_reuse,
+                )
+            )
+            validated = monotonic()
+            self.trace(
+                "validate",
+                step=step.step_id,
+                request=request.request_id,
+                late=check.late,
+                kind=action["action"],
+                streaming=bool(proposal),
+                reference_ms=(reference_done - before_check) * 1000,
+                compare_ms=(validated - reference_done) * 1000,
+                duration_ms=(validated - before_check) * 1000,
+            )
+        return check, reason
+
+    async def _stop_producer(self):
+        self.producer.cancel()
+        await asyncio.gather(self.producer, return_exceptions=True)
+
+    async def _finish_terminal(self, proposal, check, sync):
+        """The caller has selected the only winner. Never race its text with another action."""
+        request = check.request
+
+        def abort(reason):
+            self.trace(
+                "terminal_abort",
+                instruction=request.step.instruction_id,
+                request=request.request_id,
+                reason=reason,
+            )
+
+        try:
+            proposal.proceed.set()
+            if not sync:
+                await self._stop_producer()
+                await self.cancel_workers(keep=proposal.worker)
+            action, stats = await proposal.worker
+        except asyncio.CancelledError:
+            abort("interrupt")
+            raise
+        self._result(request, check.current, stats)
+        if action is None:
+            abort(stats["error"])
+        return action, stats
+
+    async def decide(self, step, first, gate=None):
+        """Keep the worker tasks alive across decisions in continuous mode."""
+        self.resume.clear()
+        self.current = step
+        sync = self.ctx.sync
+        pending = set(self.ctx.active) if sync else set()
+        if not self.continuous:
+            self.next_at = 0
+        self.producer = asyncio.create_task(self._produce(step, first, sync))
+        winner = None
+        errors = 0
+        retries = 0
+        try:
+            # The producer runs independently. A negative acknowledgement must
+            # interrupt even a model that has not returned a single token yet.
+            if gate is not None:
+                await gate
+            self.ctx.sync = False
+            while not winner or pending:
+                if self.producer.done():
+                    await self.producer
+                try:
+                    async with asyncio.timeout(0.1):
+                        request, action, stats, arrival = await self.results.get()
+                except TimeoutError:
+                    continue
+                same = request.step is step
+                if same and sync:
+                    pending.discard(request.instance)
+                proposal = action if isinstance(action, _Terminal) else None
+                if proposal:
+                    action = {"action": proposal.name}
+                else:
+                    self._result(request, step, stats)
+                if winner:
+                    # Only a synchronized batch can have outstanding peers here.
+                    # Finish its work without starting another admission.
+                    if proposal:
+                        if same and not self.on_review:
+                            proposal.proceed.set()
+                            _, stats = await proposal.worker
+                            self._result(request, step, stats)
+                        else:
+                            proposal.worker.cancel()
+                    if action is not None or winner[0].action["action"] in ("answer", "interact"):
+                        continue
+                if action is None:
+                    self.resume.set()
+                    if same:
+                        errors += 1
+                        if sync or errors >= self.e.max_errors:
+                            raise RuntimeError(f"Prediction failed: {stats['error']}")
+                    continue
+                check, reason = await self._validate(step, request, action, arrival, proposal)
+                if reason is None:
+                    self.trace(
+                        "accept",
+                        step=step.step_id,
+                        request=request.request_id,
+                        lane=request.instance,
+                        late=check.late,
+                        streaming=bool(proposal),
+                        instruction=step.instruction_id,
+                    )
+                    if self.on_review and action["action"] in ("answer", "interact", "finish"):
+                        # A delegated stop is a signal. Start review before draining
+                        # other workers, even if a compression barrier is active.
+                        check = replace(check, action={"action": action["action"]})
+                        self.on_review(check)
+                        if proposal:
+                            proposal.delegated = True
+                            proposal.worker.cancel()
+                            self._result(request, step, dict(stats, name_only=True))
+                    elif proposal:
+                        body, stats = await self._finish_terminal(proposal, check, sync)
+                        if body is None:
+                            errors += 1
+                            if errors >= self.e.max_errors:
+                                raise RuntimeError(f"Prediction failed: {stats['error']}")
+                            # No other old candidate can inherit this step.
+                            await self._stop_producer()
+                            await self.cancel_workers()
+                            self.resume.clear()
+                            if sync:
+                                pending = set(self.ctx.active)
+                            self.producer = asyncio.create_task(self._produce(step, None, sync))
+                            continue
+                        check = replace(check, action=body)
+                    winner = (check, stats)
+                    continue
+                if proposal:
+                    proposal.worker.cancel()
+                self.trace("reject", request=request.request_id, reason=reason)
+                self.resume.set()
+                retries += 1
+                if sync and not pending:
+                    sync = False
+                    await self.producer
+                    self.producer = asyncio.create_task(self._produce(step, None, False))
+                if retries >= 64:
+                    raise RuntimeError("No admissible action in 64 attempts")
+            self.previous = winner[0].action
+            return winner
+        finally:
+            self.current = None
+            await self._stop_producer()
+            if not self.continuous:
+                await self.cancel_workers()
+
+    async def cancel_workers(self, *, keep=None):
+        cancelled = {i: t for i, t in self.active.items() if t is not keep}
+        for worker in cancelled.values():
+            if not worker.cancelling():
+                worker.cancel()
+        await asyncio.gather(*cancelled.values(), return_exceptions=True)
+        for i in cancelled:
+            del self.active[i]
+        while not self.results.empty():
+            self.results.get_nowait()

@@ -1,0 +1,20 @@
+[executor]
+# SF-S2 适合模型实例充足的部署。普通动作采纳后保留在途推理。
+execution = "SF-S2"
+# 不同实例首次发起请求的最小间隔，每条用户指令只错峰启动一次。
+stagger_ms = 100
+# 同一实例返回后再次取帧推理前的等待时间，0 表示立即继续。
+repeat_delay_ms = 100
+# true 允许复核上一步迟到的候选。false 直接丢弃其结果，仍持续推理。
+reuse_cross_step = true
+prefill = "off"
+[context]
+# 统一切换历史。false 保持连续推理，true 等每个实例完成一次新历史推理再下发。
+compaction = "sync"
+wait_for_sync = false
+[helper]
+review_interval_steps = 2
+max_parallel_reviews = 2
+direct_api = true
+prefetch_images = true
+prefetch_wait_ms = 300

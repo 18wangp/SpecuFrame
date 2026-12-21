@@ -1,0 +1,242 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="842" viewBox="0 0 1460 842" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+<title id="title">SF-S2</title>
+<desc id="desc">四路推理流以 Δt 为间隔依次启动，从中间的视频流取帧，每次推理耗时 d 等于 4Δt，返回后立即再次取帧推理。第一个候选动作在时刻 d 返回，此后每隔 Δt 返回一个。绿色对勾表示采纳，红色叉号表示丢弃。采纳动作后，其他推理流继续运行。</desc>
+<rect x="0" y="0" width="1460" height="842" rx="21" fill="#F5F8FC" stroke="none" stroke-width="1.5"/>
+<text x="40" y="57" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="34" font-weight="700" text-anchor="start" fill="#142E46">SF-S2</text>
+<text x="1417" y="54" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" text-anchor="end" fill="#445E75">Δt 表示请求发起间隔，d 表示单次推理时延</text>
+<path d="M40 83H1420" fill="none" stroke="#BCCDDC" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M200 141V131H600V141" fill="none" stroke="#61778D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="400.0" y="121" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">d = 4Δt</text>
+<circle cx="972" cy="125" r="14" fill="#00765F" stroke="none" stroke-width="2"/>
+<path d="M965 125l5 5 9-11" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="998" y="133" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#00765F">采纳</text>
+<circle cx="1100" cy="125" r="14" fill="#B92F39" stroke="none" stroke-width="2"/>
+<path d="M1095 120l10 10m0-10-10 10" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="1126" y="133" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#B92F39">丢弃</text>
+<text x="1252" y="133" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" text-anchor="middle" fill="#61778D">时间</text>
+<path d="M1292 125H1416m-11-8 11 8-11 8" fill="none" stroke="#61778D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="84" y="201" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#142E46">推理流 A</text>
+<path d="M160 192H1410" fill="none" stroke="#BCCDDC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="84" y="287" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#142E46">推理流 B</text>
+<path d="M160 278H1410" fill="none" stroke="#BCCDDC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="84" y="519" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#142E46">推理流 C</text>
+<path d="M160 510H1410" fill="none" stroke="#BCCDDC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="84" y="605" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#142E46">推理流 D</text>
+<path d="M160 596H1410" fill="none" stroke="#BCCDDC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M200 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M300 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M400 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M500 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M600 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M700 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M800 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M900 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M1000 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M1100 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M1200 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<path d="M1300 150V655" fill="none" stroke="#C7D5E2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/>
+<rect x="202" y="163" width="396" height="58" rx="10" fill="#DCEAFF" stroke="none" stroke-width="1.5"/>
+<text x="400" y="200" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#2455AB">F0   →   A0</text>
+<rect x="302" y="249" width="396" height="58" rx="10" fill="#DCEAFF" stroke="none" stroke-width="1.5"/>
+<text x="500" y="286" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#2455AB">F1   →   A1</text>
+<rect x="402" y="481" width="396" height="58" rx="10" fill="#DCEAFF" stroke="none" stroke-width="1.5"/>
+<text x="600" y="518" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#2455AB">F2   →   A2</text>
+<rect x="502" y="567" width="396" height="58" rx="10" fill="#DCEAFF" stroke="none" stroke-width="1.5"/>
+<text x="700" y="604" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#2455AB">F3   →   A3</text>
+<rect x="602" y="163" width="396" height="58" rx="10" fill="#CBDFFC" stroke="none" stroke-width="1.5"/>
+<text x="800" y="200" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#2455AB">F4   →   A4</text>
+<circle cx="600" cy="192" r="6" fill="#2455AB" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="702" y="249" width="396" height="58" rx="10" fill="#CBDFFC" stroke="none" stroke-width="1.5"/>
+<text x="900" y="286" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#2455AB">F5   →   A5</text>
+<circle cx="700" cy="278" r="6" fill="#2455AB" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="802" y="481" width="396" height="58" rx="10" fill="#CBDFFC" stroke="none" stroke-width="1.5"/>
+<text x="1000" y="518" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#2455AB">F6   →   A6</text>
+<circle cx="800" cy="510" r="6" fill="#2455AB" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="902" y="567" width="396" height="58" rx="10" fill="#CBDFFC" stroke="none" stroke-width="1.5"/>
+<text x="1100" y="604" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#2455AB">F7   →   A7</text>
+<circle cx="900" cy="596" r="6" fill="#2455AB" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="1002" y="163" width="408" height="58" rx="10" fill="#DFEBFC" stroke="none" stroke-width="1.5"/>
+<text x="1013" y="200" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#2455AB">F8</text>
+<circle cx="1367" cy="192" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1381" cy="192" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1395" cy="192" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1000" cy="192" r="6" fill="#2455AB" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="1102" y="249" width="308" height="58" rx="10" fill="#DFEBFC" stroke="none" stroke-width="1.5"/>
+<text x="1113" y="286" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#2455AB">F9</text>
+<circle cx="1367" cy="278" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1381" cy="278" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1395" cy="278" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1100" cy="278" r="6" fill="#2455AB" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="1202" y="481" width="208" height="58" rx="10" fill="#DFEBFC" stroke="none" stroke-width="1.5"/>
+<text x="1213" y="518" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#2455AB">F10</text>
+<circle cx="1367" cy="510" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1381" cy="510" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1395" cy="510" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1200" cy="510" r="6" fill="#2455AB" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="1302" y="567" width="108" height="58" rx="10" fill="#DFEBFC" stroke="none" stroke-width="1.5"/>
+<text x="1313" y="604" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#2455AB">F11</text>
+<circle cx="1367" cy="596" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1381" cy="596" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1395" cy="596" r="3" fill="#2455AB" stroke="none" stroke-width="2"/>
+<circle cx="1300" cy="596" r="6" fill="#2455AB" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="151" y="344" width="1260" height="100" rx="14" fill="#E2ECF5" stroke="none" stroke-width="1.5"/>
+<text x="84" y="403" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#142E46">视频流</text>
+<rect x="166" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="177" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="181" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="181" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<rect x="195" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="209" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<text x="200" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F0</text>
+<rect x="266" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="277" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="281" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="281" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<rect x="295" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="309" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<text x="300" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F1</text>
+<rect x="366" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="377" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="381" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="381" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<rect x="395" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="409" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<text x="400" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F2</text>
+<rect x="466" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="477" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="481" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="481" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<rect x="495" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="509" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<text x="500" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F3</text>
+<rect x="566" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="577" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="581" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="581" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="595" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<rect x="609" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<text x="600" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F4</text>
+<rect x="666" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="677" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="681" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="681" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="695" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<rect x="709" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<text x="700" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F5</text>
+<rect x="766" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="777" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="781" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="781" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="795" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<rect x="809" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<text x="800" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F6</text>
+<rect x="866" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="877" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="881" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="881" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="895" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<rect x="909" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<text x="900" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F7</text>
+<rect x="966" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="977" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="981" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="981" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="995" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="1009" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<text x="1000" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F8</text>
+<rect x="1066" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="1077" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="1081" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="1081" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="1095" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="1109" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<text x="1100" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F9</text>
+<rect x="1166" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="1177" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="1181" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="1181" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="1195" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="1209" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<text x="1200" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F10</text>
+<rect x="1266" y="355" width="68" height="78" rx="9" fill="#FFFFFF" stroke="#A6BFD6" stroke-width="1.4"/>
+<rect x="1277" y="365" width="46" height="24" rx="4" fill="#EDF2F7" stroke="none" stroke-width="1.5"/>
+<rect x="1281" y="369" width="24" height="4" rx="1.5" fill="#99B2CA" stroke="none" stroke-width="1.5"/>
+<rect x="1281" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="1295" y="378" width="11" height="7" rx="1.4" fill="#C6D5E3" stroke="none" stroke-width="1.5"/>
+<rect x="1309" y="378" width="11" height="7" rx="1.4" fill="#2455AB" stroke="none" stroke-width="1.5"/>
+<text x="1300" y="419" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#142E46">F11</text>
+<path d="M200 355V224m-6 9l6 -9 6 9" fill="none" stroke="#FFFFFF" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M200 355V224m-6 9l6 -9 6 9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="200" cy="355" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M300 355V310m-6 9l6 -9 6 9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="300" cy="355" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M400 433V478m-6 -9l6 9 6 -9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="400" cy="433" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M500 433V564m-6 -9l6 9 6 -9" fill="none" stroke="#FFFFFF" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M500 433V564m-6 -9l6 9 6 -9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="500" cy="433" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M600 355V224m-6 9l6 -9 6 9" fill="none" stroke="#FFFFFF" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M600 355V224m-6 9l6 -9 6 9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="600" cy="355" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M700 355V310m-6 9l6 -9 6 9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="700" cy="355" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M800 433V478m-6 -9l6 9 6 -9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="800" cy="433" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M900 433V564m-6 -9l6 9 6 -9" fill="none" stroke="#FFFFFF" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M900 433V564m-6 -9l6 9 6 -9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="900" cy="433" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M1000 355V224m-6 9l6 -9 6 9" fill="none" stroke="#FFFFFF" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M1000 355V224m-6 9l6 -9 6 9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="1000" cy="355" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M1100 355V310m-6 9l6 -9 6 9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="1100" cy="355" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M1200 433V478m-6 -9l6 9 6 -9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="1200" cy="433" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M1300 433V564m-6 -9l6 9 6 -9" fill="none" stroke="#FFFFFF" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<path d="M1300 433V564m-6 -9l6 9 6 -9" fill="none" stroke="#2455AB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="1300" cy="433" r="4.5" fill="#2455AB" stroke="none" stroke-width="2"/>
+<path d="M200 438V476M300 438V476" fill="none" stroke="#61778D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 5"/>
+<path d="M200 465h100m-8-5 8 5-8 5M200 465l8-5M200 465l8 5" fill="none" stroke="#2455AB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="225" y="447" width="50" height="35" rx="8" fill="#F5F8FC" stroke="none" stroke-width="1.5"/>
+<text x="250" y="473" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#2455AB">Δt</text>
+<path d="M40 657H1420" fill="none" stroke="#BCCDDC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="84" y="721" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#142E46">动作流</text>
+<rect x="194" y="675" width="354" height="75" rx="12" fill="#E9EFF5" stroke="none" stroke-width="1.5"/>
+<text x="371" y="720" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="22" font-weight="500" text-anchor="middle" fill="#445E75">首次推理尚未完成</text>
+<rect x="562" y="675" width="76" height="75" rx="11" fill="#DCF4EB" stroke="none" stroke-width="1.5"/>
+<text x="600" y="704" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#00765F">A0</text>
+<circle cx="600" cy="729" r="14" fill="#00765F" stroke="none" stroke-width="2"/>
+<path d="M593 729l5 5 9-11" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="662" y="675" width="76" height="75" rx="11" fill="#FCE7EB" stroke="none" stroke-width="1.5"/>
+<text x="700" y="704" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#B92F39">A1</text>
+<circle cx="700" cy="729" r="14" fill="#B92F39" stroke="none" stroke-width="2"/>
+<path d="M695 724l10 10m0-10-10 10" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="762" y="675" width="76" height="75" rx="11" fill="#FCE7EB" stroke="none" stroke-width="1.5"/>
+<text x="800" y="704" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#B92F39">A2</text>
+<circle cx="800" cy="729" r="14" fill="#B92F39" stroke="none" stroke-width="2"/>
+<path d="M795 724l10 10m0-10-10 10" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="862" y="675" width="76" height="75" rx="11" fill="#DCF4EB" stroke="none" stroke-width="1.5"/>
+<text x="900" y="704" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#00765F">A3</text>
+<circle cx="900" cy="729" r="14" fill="#00765F" stroke="none" stroke-width="2"/>
+<path d="M893 729l5 5 9-11" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="962" y="675" width="76" height="75" rx="11" fill="#FCE7EB" stroke="none" stroke-width="1.5"/>
+<text x="1000" y="704" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#B92F39">A4</text>
+<circle cx="1000" cy="729" r="14" fill="#B92F39" stroke="none" stroke-width="2"/>
+<path d="M995 724l10 10m0-10-10 10" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="1062" y="675" width="76" height="75" rx="11" fill="#DCF4EB" stroke="none" stroke-width="1.5"/>
+<text x="1100" y="704" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#00765F">A5</text>
+<circle cx="1100" cy="729" r="14" fill="#00765F" stroke="none" stroke-width="2"/>
+<path d="M1093 729l5 5 9-11" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="1162" y="675" width="76" height="75" rx="11" fill="#FCE7EB" stroke="none" stroke-width="1.5"/>
+<text x="1200" y="704" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#B92F39">A6</text>
+<circle cx="1200" cy="729" r="14" fill="#B92F39" stroke="none" stroke-width="2"/>
+<path d="M1195 724l10 10m0-10-10 10" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="1262" y="675" width="76" height="75" rx="11" fill="#DCF4EB" stroke="none" stroke-width="1.5"/>
+<text x="1300" y="704" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#00765F">A7</text>
+<circle cx="1300" cy="729" r="14" fill="#00765F" stroke="none" stroke-width="2"/>
+<path d="M1293 729l5 5 9-11" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
+<circle cx="1372" cy="712" r="3.5" fill="#61778D" stroke="none" stroke-width="2"/>
+<circle cx="1387" cy="712" r="3.5" fill="#61778D" stroke="none" stroke-width="2"/>
+<circle cx="1402" cy="712" r="3.5" fill="#61778D" stroke="none" stroke-width="2"/>
+<text x="730" y="806" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" text-anchor="middle" fill="#142E46">A0 在时刻 d 返回，之后每隔 Δt 返回一个动作。采纳动作不会打断其他推理流。</text>
+</svg>

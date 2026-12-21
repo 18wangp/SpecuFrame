@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="850" viewBox="0 0 1460 850" role="img" aria-labelledby="title desc" xml:lang="en">
+<title id="title">The cost of a stale tap</title>
+<desc id="desc">Sending the old coordinates selects Comedy. A serial agent that catches the error still needs to observe again and rerun inference.</desc>
+<rect x="0" y="0" width="1460" height="850" rx="22" fill="#F5F8FC" stroke="none" stroke-width="1.5" />
+<text x="44" y="61" font-family="Arial, Liberation Sans, sans-serif" font-size="35" font-weight="700" text-anchor="start" fill="#142E46">Extra latency from invalid actions</text>
+<text x="1416" y="59" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#60778D">Timing diagram, not to scale</text>
+<rect x="33" y="90" width="1394" height="257" rx="19" fill="#FFFFFF" stroke="#DAE4EC" stroke-width="1.5" />
+<rect x="75" y="110" width="234" height="216" rx="15" fill="#FFFFFF" stroke="#007563" stroke-width="2.2" />
+<rect x="87" y="125" width="44" height="32" rx="8" fill="#007563" stroke="none" stroke-width="1.5" />
+<text x="109" y="149" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F1</text>
+<text x="216" y="150" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#007563">Capture</text>
+<path d="M88 171h208" fill="none" stroke="#CCDAE6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="84" y="189" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7" />
+<text x="118" y="219" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#466078">Best</text>
+<rect x="158" y="189" width="68" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7" />
+<text x="192" y="219" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#007563">Newest</text>
+<rect x="232" y="189" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7" />
+<text x="266" y="219" font-family="Arial, Liberation Sans, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#466078">Rating</text>
+<circle cx="219" cy="194" r="12" fill="#FFFFFF" stroke="#007563" stroke-width="3" />
+<circle cx="219" cy="194" r="5.5" fill="#007563" stroke="none" stroke-width="2" />
+<text x="192" y="293" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="400" text-anchor="middle" fill="#60778D">Model input</text>
+<rect x="331" y="110" width="234" height="216" rx="15" fill="#FFFFFF" stroke="#CCDAE6" stroke-width="2.2" />
+<rect x="343" y="125" width="44" height="32" rx="8" fill="#466078" stroke="none" stroke-width="1.5" />
+<text x="365" y="149" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F2</text>
+<text x="472" y="150" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#466078">Filters expand</text>
+<path d="M344 171h208" fill="none" stroke="#CCDAE6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="340" y="191" width="68" height="21" rx="7" fill="#E6EBF1" stroke="none" stroke-width="1.5" />
+<rect x="414" y="191" width="68" height="21" rx="7" fill="#E6EBF1" stroke="none" stroke-width="1.5" />
+<rect x="488" y="191" width="68" height="21" rx="7" fill="#E6EBF1" stroke="none" stroke-width="1.5" />
+<rect x="340" y="225" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7" />
+<text x="374" y="255" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#466078">Best</text>
+<rect x="414" y="225" width="68" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7" />
+<text x="448" y="255" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#007563">Newest</text>
+<rect x="488" y="225" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7" />
+<text x="522" y="255" font-family="Arial, Liberation Sans, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#466078">Rating</text>
+<path d="M448 278v23m-7-7 7 7 7-7" fill="none" stroke="#007563" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="587" y="110" width="234" height="216" rx="15" fill="#FFFFFF" stroke="#B82B33" stroke-width="2.2" />
+<rect x="599" y="125" width="44" height="32" rx="8" fill="#B82B33" stroke="none" stroke-width="1.5" />
+<text x="621" y="149" font-family="Arial, Liberation Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#FFFFFF">F3</text>
+<text x="728" y="150" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#B82B33">Result</text>
+<path d="M600 171h208" fill="none" stroke="#CCDAE6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="596" y="189" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7" />
+<text x="630" y="219" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#466078">All</text>
+<rect x="670" y="189" width="68" height="44" rx="9" fill="#FFE4E2" stroke="#B82B33" stroke-width="1.7" />
+<text x="704" y="219" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#B82B33">Comedy</text>
+<rect x="744" y="189" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7" />
+<text x="778" y="219" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#466078">Mystery</text>
+<rect x="596" y="259" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7" />
+<text x="630" y="289" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#466078">Best</text>
+<rect x="670" y="259" width="68" height="44" rx="9" fill="#D4F5E9" stroke="#007563" stroke-width="1.7" />
+<text x="704" y="289" font-family="Arial, Liberation Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#007563">Newest</text>
+<rect x="744" y="259" width="68" height="44" rx="9" fill="#EAF0F6" stroke="none" stroke-width="1.7" />
+<text x="778" y="289" font-family="Arial, Liberation Sans, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#466078">Rating</text>
+<circle cx="731" cy="194" r="12" fill="#FFFFFF" stroke="#B82B33" stroke-width="3" />
+<circle cx="731" cy="194" r="5.5" fill="#B82B33" stroke="none" stroke-width="2" />
+<path d="M313 223H327m-9 -7l9 7-9 7" fill="none" stroke="#60778D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<path d="M569 223H583m-9 -7l9 7-9 7" fill="none" stroke="#60778D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="878" y="151" font-family="Arial, Liberation Sans, sans-serif" font-size="27" font-weight="700" text-anchor="start" fill="#142E46">Same coordinates, different target</text>
+<path d="M837 211H886" fill="none" stroke="#B82B33" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<circle cx="888" cy="211" r="12" fill="#FFFFFF" stroke="#B82B33" stroke-width="3" />
+<circle cx="888" cy="211" r="5.5" fill="#B82B33" stroke="none" stroke-width="2" />
+<text x="923" y="220" font-family="Arial, Liberation Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#B82B33">The tap now selects Comedy</text>
+<path d="M837 281H886" fill="none" stroke="#007563" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6" />
+<circle cx="888" cy="281" r="12" fill="#FFFFFF" stroke="#007563" stroke-width="3" />
+<circle cx="888" cy="281" r="5.5" fill="#007563" stroke="none" stroke-width="2" />
+<text x="923" y="290" font-family="Arial, Liberation Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#007563">Newest has moved down a row</text>
+<path d="M192 326V371" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6" />
+<path d="M448 326V371" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6" />
+<path d="M704 326V371" fill="none" stroke="#CCDAE6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6" />
+<path d="M42 374H1418m-9 -7l9 7-9 7" fill="none" stroke="#60778D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="1408" y="407" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="500" text-anchor="end" fill="#60778D">Time</text>
+<path d="M192 374V384M192 420V726" fill="none" stroke="#A5B9C9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 7" />
+<path d="M704 374V384M704 420V726" fill="none" stroke="#A5B9C9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 7" />
+<circle cx="192" cy="374" r="6" fill="#FFFFFF" stroke="#60778D" stroke-width="2.5" />
+<circle cx="448" cy="374" r="6" fill="#FFFFFF" stroke="#60778D" stroke-width="2.5" />
+<circle cx="704" cy="374" r="6" fill="#FFFFFF" stroke="#60778D" stroke-width="2.5" />
+<text x="192" y="410" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="500" text-anchor="middle" fill="#466078">First frame</text>
+<text x="704" y="410" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#B82B33">Stale coordinates returned</text>
+<text x="102" y="471" font-family="Arial, Liberation Sans, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#142E46">Tap now</text>
+<text x="102" y="502" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="500" text-anchor="middle" fill="#B82B33">Wrong target</text>
+<rect x="194" y="444" width="164" height="66" rx="9" fill="#FFDFBE" stroke="none" stroke-width="1.5" />
+<text x="276.0" y="486" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#A3430D">Transfer</text>
+<rect x="362" y="444" width="340" height="66" rx="9" fill="#D7E6FF" stroke="none" stroke-width="1.5" />
+<text x="532.0" y="486" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2254A9">Inference</text>
+<text x="102" y="683" font-family="Arial, Liberation Sans, sans-serif" font-size="25" font-weight="700" text-anchor="middle" fill="#142E46">Check first</text>
+<text x="102" y="714" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="500" text-anchor="middle" fill="#007563">Tap blocked</text>
+<rect x="194" y="656" width="164" height="66" rx="9" fill="#FFDFBE" stroke="none" stroke-width="1.5" />
+<text x="276.0" y="698" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#A3430D">Transfer</text>
+<rect x="362" y="656" width="340" height="66" rx="9" fill="#D7E6FF" stroke="none" stroke-width="1.5" />
+<text x="532.0" y="698" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2254A9">Inference</text>
+<rect x="706" y="444" width="168" height="66" rx="9" fill="#FFE1E1" stroke="none" stroke-width="1.5" />
+<text x="790.0" y="486" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#B82B33">Tap Comedy</text>
+<rect x="878" y="444" width="164" height="66" rx="9" fill="#FFDFBE" stroke="none" stroke-width="1.5" />
+<text x="960.0" y="486" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#A3430D">Observe</text>
+<rect x="1046" y="444" width="232" height="66" rx="9" fill="#D7E6FF" stroke="none" stroke-width="1.5" />
+<text x="1162.0" y="486" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2254A9">Inference</text>
+<rect x="1282" y="444" width="104" height="66" rx="9" fill="#FFE1E1" stroke="none" stroke-width="1.5" />
+<text x="1334.0" y="486" font-family="Arial, Liberation Sans, sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#B82B33">Fix</text>
+<circle cx="1397" cy="477" r="3.2" fill="#B82B33" stroke="none" stroke-width="2" />
+<circle cx="1409" cy="477" r="3.2" fill="#B82B33" stroke="none" stroke-width="2" />
+<circle cx="1421" cy="477" r="3.2" fill="#B82B33" stroke="none" stroke-width="2" />
+<path d="M876 523v13H1420v-13" fill="none" stroke="#B82B33" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="1148.0" y="571" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#B82B33">Recovery can take several steps</text>
+<path d="M42 597H1418" fill="none" stroke="#D3DEE9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<rect x="706" y="656" width="86" height="66" rx="9" fill="#EAE0FA" stroke="none" stroke-width="1.5" />
+<text x="749.0" y="698" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#6943A4">Check</text>
+<rect x="796" y="656" width="164" height="66" rx="9" fill="#FFDFBE" stroke="none" stroke-width="1.5" />
+<text x="878.0" y="698" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#A3430D">Observe</text>
+<rect x="964" y="656" width="232" height="66" rx="9" fill="#D7E6FF" stroke="none" stroke-width="1.5" />
+<text x="1080.0" y="698" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#2254A9">Inference</text>
+<rect x="1200" y="656" width="86" height="66" rx="9" fill="#EAE0FA" stroke="none" stroke-width="1.5" />
+<text x="1243.0" y="698" font-family="Arial, Liberation Sans, sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#6943A4">Check</text>
+<rect x="1290" y="656" width="132" height="66" rx="9" fill="#CFF3E7" stroke="none" stroke-width="1.5" />
+<text x="1356.0" y="698" font-family="Arial, Liberation Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#007563">Tap Newest</text>
+<path d="M794 644V741" fill="none" stroke="#B82B33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 5" />
+<circle cx="794" cy="642" r="16" fill="#B82B33" stroke="#FFFFFF" stroke-width="2" />
+<path d="M789 637l10 10m0-10l-10 10" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="824" y="649" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#B82B33">Reject tap and retry</text>
+<circle cx="1288" cy="641" r="16" fill="#007563" stroke="#FFFFFF" stroke-width="2" />
+<path d="M1281 641l5 6 10-12" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="1313" y="649" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#007563">Valid</text>
+<path d="M794 736v13H1288v-13" fill="none" stroke="#6943A4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none" />
+<text x="1041.0" y="784" font-family="Arial, Liberation Sans, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#6943A4">Time spent retrying</text>
+<text x="44" y="818" font-family="Arial, Liberation Sans, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#466078">Both paths start from the same frame. The serial agent requests a new observation only after the first check fails.</text>
+</svg>
