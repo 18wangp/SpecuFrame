@@ -103,40 +103,6 @@ def get_tools(ui_tree=False, *, directional_swipe=False, delegate=False, prompt_
     return tools
 
 
-def format_reminder(name, tools):
-    """Describe only a currently advertised tool. Never echo invalid model arguments."""
-    if not isinstance(name, str):
-        name = None
-    available = {t["function"]["name"]: t["function"] for t in tools}
-    if name in ("finish", "terminate", "answer") and name not in available:
-        name = "answer" if "answer" in available else "finish"
-    fn = available.get(name)
-    if not fn:
-        return "请使用可用工具，并按工具定义提供 JSON 参数。"
-    spec = fn["parameters"]
-    fields = spec["properties"]
-    if name == "swipe" and "start" in fields:
-        return "如果使用 swipe，请同时提供起点 start=[x1,y1] 和终点 end=[x2,y2]，坐标范围为 0–1000，起终点不能相同。"
-    if name == "swipe":
-        return "如果使用 swipe，请提供 point=[x,y]、direction（up/down/left/right）和 distance（1–1000）。"
-    if name in ("click", "long_press"):
-        return f"如果使用 {name}，请提供 point=[x,y]，坐标范围为 0–1000。"
-    if name == "wait":
-        return "如果使用 wait，seconds 为非负数，也可省略。"
-    if name == "finish":
-        return "如果使用 finish，请提供 report=true。"
-    if name == "answer":
-        return "如果使用 answer，请提供非空字符串 text。"
-    if name == "open":
-        return "如果使用 open，请提供非空的应用名或包名 app。"
-    args = []
-    for key in spec["required"]:
-        field = fields[key]
-        kind = "/".join(field["enum"]) if "enum" in field else field["type"]
-        args.append(f"{key}（{kind}）")
-    return f"如果使用 {name}，请提供{'、'.join(args)}。"
-
-
 SCHEMAS = {t["function"]["name"]: t["function"]["parameters"] for t in TOOLS + NODE_TOOLS + [FINISH]}
 # Parse historical calls without advertising this tool to the model.
 SCHEMAS["terminate"] = _tool("terminate", "Legacy task termination.", {})["function"]["parameters"]

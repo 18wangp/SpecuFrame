@@ -57,7 +57,6 @@ VERIFY_FORMAT = (
     "\nOnly for a user turn ending in VERIFY_STOP, suspend planning and final review formats. "
     "Use the following verification rules for that turn only.\n"
 )
-REUSE_RULE = VERIFY_FORMAT + review_rules(True)
 
 # Keep the system prefix stable. Tool availability is specific to each phase.
 FINISH_SWITCH = (
@@ -342,7 +341,7 @@ async def verify(
     # Internal evidence can span more than one 20-image admission batch.
     content = []
     for start in range(0, len(blocks), 40):
-        content.extend(await client._content(blocks[start : start + 40], claim=False))
+        content.extend(await client._content(blocks[start : start + 40]))
     # Snapshot once, even when a parallel ordinary review is still pending.
     if client.config.async_web:
         ready = client.background_web.unseen(history)

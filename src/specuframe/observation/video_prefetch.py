@@ -148,30 +148,6 @@ class VideoFeed:
             with stream.window.condition:
                 stream.window.condition.notify_all()
 
-    def wait_prepared(self, timeout=5.0):
-        """Warm a benchmark before dispatch. Never reserve a frame for a later read."""
-        deadline = time.monotonic() + timeout
-        try:
-            stream = self._stream.result(timeout=timeout)
-        except TimeoutError:
-            return False
-        if not stream or not self._target:
-            return False
-        if self.settings.get("video_ocr"):
-            if not self._ocr_ready.wait(max(0, deadline - time.monotonic())):
-                return False
-        window = stream.window
-
-        def ready():
-            cached = self._cached
-            return bool(cached and cached[0] == window.generation and cached[1] == self._target
-                        and (self._ocr is None or len(cached[3]) > 3))
-
-        with window.condition:
-            window.condition.wait_for(lambda: ready() or window.failure or self._stop.is_set(),
-                                      timeout=max(0, deadline - time.monotonic()))
-            return ready() and not window.failure and not self._stop.is_set()
-
     def _encode_loop(self):
         stream = self._stream.result()
         if not stream:
@@ -670,63 +646,7 @@ class ImagePrefetch:
                        jpeg_bytes=len(data), encode_ms=enc_ms, roundtrip_ms=(now-start)*1000,
                        jpeg_encoder='turbojpeg_yuv' if self.source.last_yuv else 'pillow_rgb')
         self._attach_ocr(image, metrics)
-        self._candidate = image
         return data, metrics
-
-    def _comparison_pair(self):
-        """Use the same freshness, geometry and static-frame rules for taps and swipes."""
-        from .video_click import luma
-        dims = self._dimensions()
-        first = self._candidate
-        second = self.source.latest(0, *dims, mode=b'J')
-        age = (None if self._clock_offset_us is None else
-               (time.monotonic()*1e6 + self._clock_offset_us - second[0])/1000)
-        confirm = age is None or not -10 <= age <= 150
-        static = False
-        if confirm:
-            second, status = self.source.confirm(0, *dims)
-            age = (status['confirmed_us'] - second[0])/1000
-            static = not status['capture_advanced']
-            if (status['rotation'] != self.geometry['rotation'] or second[0] != status['capture_pts_us']
-                    or age < 0 or (not static and age > MAX_AGE_MS)):
-                raise NoMatch("invalid capture confirmation")
-            if self._clock_offset_us is None:
-                self._calibrate(status)
-        if second[0] < first[0]:
-            raise NoMatch("reference predates candidate")
-
-        # OCR may become ready between reads. Compare like encodings even then.
-        raw_pair = all(len(item) > 3 and item[3].get('_luma') for item in (first, second))
-
-        def unpack(image):
-            tree = image[3] if len(image) > 3 else {}
-            if tree and (tree['frame_pts_us'] != image[0] or tuple(tree['screenshot_size']) != dims[:2]):
-                raise NoMatch("misaligned reference OCR")
-            return luma(image[2], tree['_luma'] if raw_pair else None, dims), tree
-
-        old, tree = unpack(first)
-        new, reference = unpack(second)
-        metrics = dict(reference_pts_us=second[0], reference_age_ms=age,
-                       confirmed=confirm, static_reuse=static)
-        return old, new, tree, reference, metrics
-
-    def check_click(self, point, previous):
-        from .video_click import compare
-        old, new, tree, reference, metrics = self._comparison_pair()
-        return dict(compare(old, new, point, tree, reference, previous), **metrics)
-
-    def check_terminal(self):
-        return self.check_page("terminal")
-
-    def check_page(self, kind):
-        from .video_swipe import compare_page
-        old, new, _, _, metrics = self._comparison_pair()
-        return dict(compare_page(old, new, kind), candidate_pts_us=self._candidate[0], **metrics)
-
-    def check_swipe(self, start, end):
-        from .video_swipe import compare_swipe
-        old, new, _, _, metrics = self._comparison_pair()
-        return dict(compare_swipe(old, new, start, end), candidate_pts_us=self._candidate[0], **metrics)
 
     def _prepare(self, target):
         if self._cancel.wait(max(0, target-time.monotonic())):

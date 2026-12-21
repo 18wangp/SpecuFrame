@@ -1,6 +1,5 @@
 """Stored screenshot references and client-side screenshot downsampling."""
 
-from io import BytesIO
 import math
 from pathlib import Path
 
@@ -48,46 +47,6 @@ def screenshot_size(width: int, height: int, max_pixels: int, factor: int) -> tu
     if h * w > max_pixels:
         raise ValueError("Pixel budget is too small for this aspect ratio and resize factor")
     return w, h
-
-
-def save_screenshot_file(path: Path, content: bytes, *, max_pixels: int = 716800,
-                         factor: int = 32, debug_dimensions: bool = False) -> dict:
-    """Keep the phone's already resized JPEG bytes intact, including its color profile."""
-    if path.suffix == ".png":
-        return save_screenshot_png(path, content, max_pixels=max_pixels, factor=factor,
-                                   debug_dimensions=debug_dimensions)
-    with Image.open(BytesIO(content)) as source:
-        if (path.suffix != ".jpg" or source.format != "JPEG" or not content.endswith(b"\xff\xd9")
-                or screenshot_size(*source.size, max_pixels, factor) != source.size):
-            raise ValueError("Expected a complete phone JPEG within the pixel budget")
-        width, height = source.size
-    path.write_bytes(content)
-    result = dict(path=str(path.resolve()), mime_type="image/jpeg", width=width, height=height)
-    if debug_dimensions:
-        result.update(original_width=width, original_height=height)
-    return result
-
-
-def save_screenshot_png(path: Path, content: bytes, *, max_pixels: int = 716800,
-                        factor: int = 32, debug_dimensions: bool = False) -> dict:
-    """Save only the reduced PNG; optionally retain source size for diagnostics."""
-    with Image.open(BytesIO(content)) as source:
-        if source.format != "PNG":
-            raise ValueError("Screenshot must be a PNG file")
-        original_size = source.size
-        size = screenshot_size(*original_size, max_pixels, factor)
-        if size == original_size:
-            path.write_bytes(content)
-        else:
-            # Pillow and the service's tensor backend both use bicubic filtering,
-            # but their rounding is not bit-identical. PNG adds no lossy coding.
-            source.convert("RGB").resize(size, Image.Resampling.BICUBIC).save(
-                path, format="PNG", compress_level=1,
-            )
-    screenshot = file_screenshot(path)
-    if debug_dimensions:
-        screenshot.update(original_width=original_size[0], original_height=original_size[1])
-    return screenshot
 
 
 def validate_screenshot(screenshot: dict, *, expected_path: Path) -> None:

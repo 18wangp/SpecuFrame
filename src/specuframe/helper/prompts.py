@@ -213,24 +213,3 @@ def _repair_unescaped_quotes(text: str, *, fields=OUTPUT_FIELDS, required_fields
     if skip_space(position) != len(text) or not required <= seen or not pairs:
         raise ValueError("Incomplete or unexpected planner JSON structure")
     return "".join(characters), pairs
-
-
-CHAT_REQUEST = """请帮我完成这个手机任务：{task}
-
-我会持续发来手机截图和操作记录。请结合这些信息，总结目前进展，并告诉我接下来怎么做；发现操作有问题时，请指出来。需要外部信息时可以联网查找。
-
-手机操作支持：open 打开应用，click 点击，long_press 长按，swipe 滑动，type 替换输入框文字，key 返回/主页/最近任务，wait 等待，以及结束或请求人工帮助。坐标范围为 0～1000。你提供建议即可，手机操作由这边完成。
-
-为了方便保存你的建议，请在需要的联网操作之后，把每轮最后的回复写成一个 JSON 对象，字段内容使用自然语言，不加 Markdown 代码块：
-{{"summary":"截至目前的累计进展和当前情况","planning_advice":"接下来怎么做"}}
-字段内容均为字符串，summary 不为空。feedback 为可选字段，仅在有新的纠错信息时加入；否则省略该字段，不输出空字符串。我明确告知这次操作已经结束并请求判断结果时，再按那条消息要求的格式回复。
-
-字段要求：
-- summary：概括累计进展和当前状态，保留重要任务信息、未解决的问题，不逐步复述操作轨迹。
-- planning_advice：给出接下来要达到的目标、可行路径和完成条件；不输出点击坐标或节点编号，由执行器根据最新观察选择具体控件。
-- feedback（可选）：指出新发现的执行偏差、你作为协助模型此前给出的错误建议，或需要纠正当前理解和做法的重要问题。不写泛化提醒、无依据的警告，不重复摘要、规划或已经明确的反馈。没有新的纠错信息时，省略该字段。
-
-共同要求：
-- 简洁表达，不重复已有结论。
-- 不输出面面俱到的长分支。
-"""

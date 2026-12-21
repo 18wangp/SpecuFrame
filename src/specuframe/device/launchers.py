@@ -11,7 +11,6 @@ import uuid
 from .packages import normalize_package_name
 
 JAR = Path(os.getenv("SPECUFRAME_PHONE_DIR", Path.home()/".local/share/specuframe/phone")) / "launchers/launchers.jar"
-LABEL_FILE = ".launcher-names.json"
 
 
 def valid_label(label):
@@ -75,28 +74,3 @@ def adb_catalog(device):
             device._shell(["rm", "-f", remote], timeout=3)
         except errors:
             logging.warning("Unable to remove temporary launcher reader %s", remote)
-
-
-def publish_names(directory, catalog):
-    """Private handoff between batch processes, before the initial observation is published."""
-    if catalog and catalog.labels:
-        path = directory / LABEL_FILE
-        try:
-            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-                json.dump(sorted(catalog.labels), f, ensure_ascii=False)
-        except OSError:
-            logging.warning("Unable to share launcher labels with Helper")
-
-
-def take_prompt(directory):
-    path = directory / LABEL_FILE
-    try:
-        with path.open(encoding="utf8") as f:
-            path.unlink()
-            names = json.load(f)
-        return display_prompt(names) if isinstance(names, list) else ""
-    except FileNotFoundError:
-        return ""
-    except (OSError, ValueError):
-        logging.warning("Unable to read launcher labels")
-        return ""

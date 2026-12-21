@@ -23,7 +23,6 @@ from .phone_device import PhoneActionError, PhoneTools
 from ..observation.video_observation import FrameWindow, NoMatch, ScrcpyStream
 from ..observation.video_prefetch import ImagePrefetch, VideoFeed
 
-DIRECT = "direct://paired-app"
 MAX_MESSAGE = 65536
 
 
@@ -233,8 +232,7 @@ class VoiceInbox:
         self.condition = threading.Condition()
         self.latest = self.active = self.stopped_at = 0
         self.events = deque()
-        self.pending = self.new_conversation = None
-        self.pending_id = self.active_id = None
+        self.active_id = None
         self._socket = None
         self._write_lock = threading.Lock()
         self.closed = False
@@ -261,13 +259,9 @@ class VoiceInbox:
             if self.closed or type(sequence) is not int or sequence != self.latest + 1:
                 raise ValueError("Out of order voice event")
             self.latest = sequence
-            if new_key is not None:
-                self.new_conversation = new_key
             if text is None:
                 self.stopped_at = sequence
-            self.pending_id = client_id
-            self.pending = text.strip() if text is not None else None
-            self.events.append((sequence, self.pending, client_id, new_key))
+            self.events.append((sequence, text.strip() if text is not None else None, client_id, new_key))
             self.condition.notify_all()
 
     def next_event(self):
@@ -280,22 +274,6 @@ class VoiceInbox:
             self.active = sequence if text else 0
             self.active_id = client_id
             return NewConversation(key) if key else text
-
-    def next_instruction(self):
-        with self.condition:
-            self.condition.wait_for(lambda: self.closed or self.new_conversation or self.pending is not None)
-            if self.closed:
-                raise EOFError("Phone voice channel closed")
-            self.events.clear()
-            if self.new_conversation is not None:
-                self.active = 0
-                self.active_id = None
-                key, self.new_conversation = self.new_conversation, None
-                return NewConversation(key)
-            self.active = self.latest
-            self.active_id, self.pending_id = self.pending_id, None
-            text, self.pending = self.pending, None
-            return text
 
     def interruption(self):
         with self.condition:
@@ -422,11 +400,6 @@ class Link:
             except BaseException:
                 self.broken = True
                 raise
-
-    def voice_instruction(self):
-        if self.voice is None:
-            raise ValueError("Voice input requires a voice session")
-        return self.voice.next_instruction()
 
 
 class AppStream(ScrcpyStream):

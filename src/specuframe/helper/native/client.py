@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 import httpx
 from ...common.images import screenshot_name, validate_screenshot
-from ...common.protocol import append_jsonl, read_jsonl
+from ...common.protocol import append_jsonl
 from ..prompts import review_system_prompt
 from ..ordinary import ordinary_plan
 from .context import system_text, runtime_text, clock_text
@@ -214,8 +214,6 @@ class PythonHelperClient:
         )
         self.public = adopt(public, dict(timeout=30, follow_redirects=False))
         self.files = Files(self.http, self.root, self.endpoint, self.log) if self.use_files else None
-        self._claimed_images = set()
-        self._prefetch = None
         self._promotions = set()
         self._inline_image = None
         self.background_web = BackgroundWeb()
@@ -242,15 +240,6 @@ class PythonHelperClient:
         branch.history = list(self.history)
         branch.last_metrics = branch.last_response = None
         return branch
-
-    def commit_review(self, branch):
-        self.history = branch.history
-        self.last_user = branch.last_user
-        self.last_clock = branch.last_clock
-        self.last_message_time = branch.last_message_time
-        self.runtime_added = branch.runtime_added
-        self.last_metrics, self.last_response = branch.last_metrics, branch.last_response
-        self.save("review/commit")
 
     def save(self, kind="checkpoint"):
         if self._parent is not None:
@@ -298,17 +287,12 @@ class PythonHelperClient:
             return [*tools, help_tool(self.config.advice_mode == "always", async_web=self.config.async_web)]
         return tools
 
-    def start_image_prefetch(self):
-        """Watch published observations even while a previous review is streaming."""
-        if self.use_files and self._prefetch is None:
-            self._prefetch = asyncio.run_coroutine_threadsafe(self._watch_images(), self.loop)
-
     def prefetch_step(self, step, screenshot):
         """Schedule an immutable, committed observation on the transport loop."""
         def schedule():
             if self.closed:
                 return
-            task = asyncio.create_task(self._prefetch_image(step - 1, {"screenshot": screenshot}))
+            task = asyncio.create_task(self._prefetch_image(step, screenshot))
             self._promotions.add(task)
             task.add_done_callback(self._promotions.discard)
 
@@ -323,54 +307,24 @@ class PythonHelperClient:
         except Exception as exc:
             self.log("prefetch.jsonl", dict(event="promotion_failed", error=str(exc)))
 
-    async def _prefetch_image(self, n, obs):
+    async def _prefetch_image(self, step, screenshot):
         started = time.perf_counter()
         try:
-            expected = self.config.work_dir / screenshot_name(n+1, obs["screenshot"])
+            expected = self.config.work_dir / screenshot_name(step, screenshot)
             url = expected.as_uri()
-            if url in self._claimed_images:
-                return
-            await asyncio.to_thread(validate_screenshot, obs["screenshot"], expected_path=expected)
-            if url in self._claimed_images:
-                return
+            await asyncio.to_thread(validate_screenshot, screenshot, expected_path=expected)
             # Only populate content-addressed caches. The foreground still
             # reads and hashes the current file, and owns all conversation state.
             block = await asyncio.to_thread(self.images.admit, url)
             version = await asyncio.to_thread(self.images.version, block["source"])
-            if url in self._claimed_images or self.files.backoff_remaining:
+            if self.files.backoff_remaining:
                 return
             await self.files.resolve_all({version["attachmentId"]: version})
         except Exception as exc:
-            self.log("prefetch.jsonl", dict(event="failed", step=n+1, error=str(exc)))
+            self.log("prefetch.jsonl", dict(event="failed", step=step, error=str(exc)))
         else:
-            self.log("prefetch.jsonl", dict(event="ready", step=n+1, at=time.time(),
+            self.log("prefetch.jsonl", dict(event="ready", step=step, at=time.time(),
                      elapsed_ms=(time.perf_counter()-started)*1000))
-
-    async def _watch_images(self):
-        offset = 0
-        path = self.config.work_dir / "observations.jsonl"
-        pending = set()
-        # Bound decoding as well as uploads. Files.resolve_all also enforces
-        # the global limit across prefetch, foreground reviews and promotions.
-        async with asyncio.TaskGroup() as group:
-            while True:
-                try:
-                    observations, offset = read_jsonl(path, offset)
-                except (OSError, ValueError) as exc:
-                    self.log("prefetch.jsonl", dict(event="watch_failed", error=str(exc)))
-                    return
-                for obs in observations:
-                    if obs.get("initial"):
-                        continue
-                    if obs.get("final"):
-                        return
-                    n = obs.get("after_step")
-                    if type(n) is not int or n < 0:
-                        continue
-                    if len(pending) >= self.files.UPLOAD_LIMIT:
-                        _, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
-                    pending.add(group.create_task(self._prefetch_image(n, obs)))
-                await asyncio.sleep(self.config.poll_interval)
 
     def close(self):
         if self.closed:
@@ -394,7 +348,7 @@ class PythonHelperClient:
             self.thread.join()
             self.owner.close()
 
-    async def _content(self, content, *, claim=True):
+    async def _content(self, content):
         if isinstance(content, str):
             return [dict(type="text", text=content)]
         urls = [b["image_url"]["url"] for b in content if b["type"] == "image_url"]
@@ -410,8 +364,6 @@ class PythonHelperClient:
                 total += (len(url.split(",", 1)[1]) * 3) // 4
         if total > 200 * 1024**2:
             raise ValueError("New prompt images exceed the 200 MiB admission limit")
-        if claim and self._prefetch is not None:
-            self._claimed_images.update(url for url in urls if url.startswith("file://"))
         sem = asyncio.Semaphore(4)
 
         async def one(b):

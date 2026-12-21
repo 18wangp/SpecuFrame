@@ -349,6 +349,31 @@ class WireTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("已公开答复", payload)
         self.assertFalse(self.calls[-1].get("tools"))
 
+    def test_voice_events_preserve_order_across_conversations(self):
+        from specuframe.device.direct_device import NewConversation, VoiceInbox, conversation_hash
+
+        voice = VoiceInbox()
+        key = bytes(range(32))
+        voice.publish(dict(turn=1, kind="confirmed", text=" first ", client_id="a" * 32))
+        voice.publish(dict(turn=2, kind="confirmed", text="second"))
+        self.assertEqual(voice.next_event(), "first")
+        self.assertEqual(voice.active_id, "a" * 32)
+        self.assertEqual(voice.interruption(), "superseded")
+
+        voice.publish(dict(turn=3, kind="cancel"))
+        voice.publish(dict(turn=4, kind="new", key=key.hex()))
+        voice.publish(dict(turn=5, kind="confirmed", text="third", client_id="b" * 32))
+        self.assertEqual(len(voice.events), 4)
+        self.assertEqual(voice.next_event(), "second")
+        self.assertEqual(voice.interruption(), "cancelled")
+        self.assertIsNone(voice.next_event())
+        new = voice.next_event()
+        self.assertIsInstance(new, NewConversation)
+        self.assertEqual(new.key, conversation_hash(key))
+        self.assertEqual(voice.next_event(), "third")
+        self.assertEqual(voice.active_id, "b" * 32)
+        self.assertIsNone(voice.interruption())
+
     async def test_visual_and_direct_protocol(self):
         from specuframe.candidates import Check
         from specuframe.validation.screen import Screen

@@ -36,13 +36,11 @@ wait_for_sync = false
 
 SF-S2 在每条新指令开始时立即启动首个实例，其余实例按 `stagger_ms` 依次启动。已启动的实例从模型返回时开始计时，经过 `repeat_delay_ms` 后可再次取帧。设为 0 时没有额外等待。一个实例再次发起请求不会推迟其他实例首次启动的时间。两个参数均为非负整数，单位为毫秒。SF-S1 的 `stagger_ms` 仍控制步内相邻请求的发起间隔，`repeat_delay_ms` 仅作用于 SF-S2。
 
-省略 `context.compaction` 或设置为 `"auto"` 时，SF-S1 默认分组换班，SF-S2 和串行默认统一切换历史。Python 中通过 `cfg.compaction` 查看生效的模式。显式指定的 `rolling`、`sync` 或 `off` 优先。旧配置如写有 `compaction = "rolling"`，切换到 SF-S2 时应一并改为 `"sync"` 或 `"auto"`。
+省略 `context.compaction` 或设置为 `"auto"` 时，SF-S1 默认分组换班，SF-S2 和串行默认统一切换历史。Python 中通过 `cfg.compaction` 查看生效的模式。显式指定的 `rolling`、`sync` 或 `off` 优先。
 
 `context.wait_for_sync` 控制统一切换历史后是否等待全组完成推理。SF-S2 默认关闭，实例再次就绪时取用最新画面，首个通过校验的结果即可下发。开启后，压缩步须等每个实例都完成一次使用新历史的推理。分组换班流程保持原样。
 
 将 `reuse_cross_step` 改为 `false` 即可丢弃跨步结果，旧请求仍运行至返回。切回 SF-S1 默认配置时使用 [sf-s1.toml](../configs/sf-s1.toml)。两条路径默认都检查点击后的画面稳定性。SF-S1 在下一步首发前等待，SF-S2 在下一步候选复核前等待。
-
-兼容示例 `stage2.toml` 与 SF-S1 设置相同。旧的 `cancel_on_accept` 和 `continuous` 分别映射为 SF-S1 和 SF-S2。旧 `continuous` 若未指定策略，仍按原默认丢弃跨步结果。`late_policy = "discard"` 和 `"revalidate"` 分别对应 `reuse_cross_step = false` 和 `true`。新旧字段只保留一个。
 
 ## ADB 与设备桥
 
@@ -95,11 +93,7 @@ specuframe direct --host "$PHONE_REACHABLE_IP" --port "$PORT" --ticket "$PRIVATE
 
 按[快速开始](../README.zh-CN.md#快速开始)运行离线模拟后，可用 `python examples/scheduler_matrix.py` 检查不同实例数、预填充、历史压缩和调度方式的组合。
 
-观察时延可以分两段看。视频流的同帧 OCR 如附带灰度缩略图，页面等待和候选校验直接复用它。任一侧缺少缩略图时，两张图都从 JPEG 解码，避免混用亮度范围。模型仍收到原尺寸截图和 OCR。
-
-点击等待默认检查相邻帧稳定性（`device.stable_click_transition = true`）。从手机回执后 50 ms 开始检查，最晚等到 150 ms，实际取帧与调度可能有额外开销。画面主体大幅变化时，连续两张不同时间戳的画面相对点击前都变化至少 2%，且相互变化不超过 0.05%，即可提前结束等待。两张画面的估计采集时间都应在回执之后。设为 `false` 时，单帧主体变化达到 2% 即可提前结束等待。
-
-`device.early_click_settle` 默认开启，独立控制小范围更新。若点击附近以外的变化达到 0.3%，且回执后连续两张不同时间戳的有效画面之间变化不超过 0.05%，也可提前结束等待。两项设置都不放宽工具下发前的校验，不影响滑动或显式 wait。
+点击后默认从收到回执的第 50 ms 开始检查画面，等待上限为 150 ms，取帧与调度可能产生额外开销。`device.stable_click_transition` 控制大范围变化后的稳定性检查，`device.early_click_settle` 允许局部更新稳定后提前结束等待。两者默认开启，均不影响动作下发前的校验。
 
 `specuframe report` 的 `click_settle_reasons` 分别统计单帧变化（changed）、连续帧稳定（stable_large、stable_small）、到达等待上限（deadline）和尺寸变化（geometry）。`milliseconds.click_settle` 是点击回执后的等待耗时。持续推理模式下它约束采纳前的复核，模型请求可能已经发出。
 
@@ -115,10 +109,6 @@ specuframe report runs/SESSION_ID
 `session.jsonl` 记录用户消息、已采纳工具和回执、有效建议、摘要检查点、正式答复。`trace.jsonl` 使用进程内单调时钟，记录请求、验证、获胜、设备下发、预填充等待及换班。统计相邻点击时只计算同一轮指令中相邻的两次点击下发。
 
 `cache.shared = true` 要求事先配置兼容的服务端 KV 连接器。客户端核对模型名、根路径、上下文容量及各服务的 `/metrics`，使用会话内一致的图像标识，仍按实例独立维护图片上传确认。关闭时记录可获得的服务器外部缓存计数器差值。服务端计数可能包括其他客户端，不能由此断言某个请求命中远端。仅有该开关无法在服务器上安装或启用连接器。前缀排序是客户端估计，实际命中以模型服务返回的 usage 及后端观测为准。
-
-## 依赖来源
-
-Helper 使用的 DSH 网页渲染组件及其第三方许可随包保存在 `specuframe/helper/native/vendor/`。本目录没有复制手机配对凭据、已有会话、OCR 引擎或模型权重。
 
 ## Running SpecuFrame
 

@@ -2,11 +2,9 @@
 import fcntl
 import base64
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from io import BytesIO
 import json
 import logging
-import os
 import re
 from pathlib import Path
 import socket
@@ -21,8 +19,6 @@ from .launchers import LauncherCatalog, adb_catalog
 from .packages import NAME_PACKAGE_DICT, PACKAGES_NAME_DICT, normalize_package_name
 from ..common.images import screenshot_size
 from .node_timing import summarize_node_timing
-
-DEFAULT_CONNECTION = Path(os.getenv("SPECUFRAME_PHONE_DIR", Path.home()/".local/share/specuframe/phone")) / "runtime/connection.json"
 
 
 class PhoneActionError(RuntimeError):
@@ -184,9 +180,6 @@ class PhoneTools(AdbTools):
         self._frame_options = {}
         self._early_frame = False
         self._captured_at = None
-        self._defer_post_action = False
-        self._post_action_window = None
-        self.last_post_action_timing = None
         # The two-frame change detector normally runs during settle(). Without
         # that window, its samples would compete with the next observation.
         self._monitor_actions = config.click_change_monitor and not config.model_page_wait
@@ -308,50 +301,6 @@ class PhoneTools(AdbTools):
         if self._glide is not None:
             self._glide.check()
         self._prepare_video(status, video_source)
-
-    def task_device(self, config):
-        """Borrow only batch resources. Action state, screen and session IDs start fresh."""
-        task = type(self)(config, transport=self.transport)
-        task._installed, task._glide = self._installed, self._glide
-        task.launchers = self.launchers
-        task._frame_options, task._early_frame = self._frame_options, self._early_frame
-        task._video_geometry, task._video_error = self._video_geometry, self._video_error
-        task._prefetch = self._prefetch
-        if task._prefetch is not None:
-            task._prefetch.config = config
-        return task
-
-    def release_task(self, task):
-        try:
-            if task is not None:
-                self._installed = task._installed
-                if task._fallback_ocr:
-                    task._fallback_ocr.close()
-        finally:
-            if self._prefetch is not None:
-                self._prefetch.close()
-                self._prefetch = None
-
-    def check_video_click(self, point, previous):
-        return self._check_video_gesture("check_click", point, previous)
-
-    def check_video_terminal(self):
-        return self._check_video_gesture("check_terminal")
-
-    def check_video_page(self, kind):
-        return self._check_video_gesture("check_page", kind)
-
-    def check_video_swipe(self, start, end):
-        return self._check_video_gesture("check_swipe", start, end)
-
-    def _check_video_gesture(self, method, *args):
-        from ..observation.video_observation import NoMatch
-        if not self.last_screenshot.get("video_candidate"):
-            return dict(accept=True, why="screenshot")
-        try:
-            return getattr(self._prefetch, method)(*args)
-        except (NoMatch, OSError, ValueError, KeyError, PhoneActionError) as exc:
-            return dict(accept=False, why="no_reference", detail=str(exc)[:200])
 
     def _take_review_frame(self, previous_pts=None):
         """Latest prepared JPEG at review time, with no post-gesture delay."""
@@ -645,35 +594,7 @@ class PhoneTools(AdbTools):
                 and result.get('dispatch_started') is True and result.get('observation_required') is False
                 and result.get('click_change',{}).get('signal')=='no_visible_change')
 
-    @contextmanager
-    def overlap_post_action_delay(self):
-        """One executor step may commit artifacts during the phone refresh window."""
-        if self._defer_post_action:
-            raise RuntimeError("Nested phone action window")
-        self._defer_post_action = True
-        self.last_post_action_timing = None
-        try:
-            yield
-        finally:
-            self._defer_post_action = False
-            window = self._post_action_window
-            self._post_action_window = None
-            if window is not None:
-                start, delay_ms = window
-                before_sleep = self._clock()
-                remaining = delay_ms / 1000 - (before_sleep - start)
-                if remaining > 0:
-                    self._sleep(remaining)
-                end = self._clock()
-                self.last_post_action_timing = dict(
-                    work_ms=(before_sleep - start) * 1000,
-                    sleep_ms=(end - before_sleep) * 1000 if remaining > 0 else 0,
-                    elapsed_ms=(end - start) * 1000,
-                )
-
     def execute(self, args):
-        if self._post_action_window is not None:
-            raise RuntimeError("Previous phone action is still settling")
         if self._prefetch:
             self._prefetch.discard()
         if self._video:
@@ -688,14 +609,8 @@ class PhoneTools(AdbTools):
             if self._prefetch and not self.config.video_retry_window_ms:
                 self._prefetch.schedule(delay / 1000)
             wait = dict(result.get('page_wait') or {}, fixed_delay_ms=delay)
-            if self._defer_post_action:
-                self._post_action_window = (start, delay)
-                # Both trace files are committed before the deadline. Preserve the
-                # wait budget for existing readers, mark it as scheduled, not slept.
-                wait.update(host_wait_ms=delay, host_wait_basis="scheduled_minimum")
-            else:
-                self._sleep(delay / 1000)
-                wait['host_wait_ms'] = (self._clock() - start) * 1000
+            self._sleep(delay / 1000)
+            wait['host_wait_ms'] = (self._clock() - start) * 1000
             self.last_execution['page_wait'] = result['page_wait'] = wait
         if (self.config.video_observation and result.get('dispatch_started') is True
                 and result.get('observation_required') is False):

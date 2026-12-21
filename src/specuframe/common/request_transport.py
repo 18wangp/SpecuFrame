@@ -128,15 +128,3 @@ class VllmImageCache:
                 parts.append(dict(part, uuid=uid, image_url=None if known else image))
             encoded.append(dict(message, content=parts))
         return encoded, refs, omitted
-
-    @staticmethod
-    def is_miss(exc):
-        # Only a definite pre-inference cache miss is safe to retry here.
-        if getattr(exc, "status_code", None) != 400:
-            return False
-        body = getattr(exc, "body", None)
-        if not isinstance(body, dict):
-            return False
-        error = body.get("error", body)
-        return (isinstance(error, dict)
-                and "cache miss for image" in str(error.get("message", "")).lower())

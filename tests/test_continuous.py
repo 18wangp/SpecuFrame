@@ -33,7 +33,6 @@ class ExecutionConfigTests(unittest.TestCase):
         s1 = Settings.load(root / "sf-s1.toml")
         self.assertEqual(s1.executor.execution, "SF-S1")
         self.assertEqual(s1.compaction, "rolling")
-        self.assertEqual(Settings.load(root / "stage2.toml"), s1)
         s2 = Settings.load(root / "sf-s2.toml")
         self.assertEqual(s2.executor.execution, "SF-S2")
         self.assertEqual((s2.executor.stagger_ms, s2.executor.repeat_delay_ms), (100, 100))
@@ -42,11 +41,19 @@ class ExecutionConfigTests(unittest.TestCase):
         self.assertEqual(s2.compaction, "sync")
         self.assertFalse(s2.wait_for_sync)
         self.assertTrue(s2.executor.reuse_cross_step)
-        self.assertEqual(Settings.load(root / "continuous-revalidate.toml"), s2)
-        discard = Settings.load(root / "continuous-discard.toml")
-        self.assertEqual(discard.compaction, "sync")
-        self.assertFalse(discard.wait_for_sync)
-        self.assertEqual(discard.executor, replace(s2.executor, reuse_cross_step=False))
+
+    def test_disable_cross_step_reuse_in_sf_s2(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "sf-s2.toml"
+            path.write_text('[executor]\nexecution = "SF-S2"\nreuse_cross_step = false\n')
+            cfg = Settings.load(path)
+        self.assertEqual(cfg.compaction, "sync")
+        self.assertFalse(cfg.wait_for_sync)
+        self.assertEqual(cfg.executor.execution, "SF-S2")
+        self.assertFalse(cfg.executor.reuse_cross_step)
+        self.assertEqual(ContinuousScheduler.from_config(
+            {"execution": "SF-S2", "reuse_cross_step": False}
+        ).late_policy, LatePolicy.DISCARD)
 
     def test_compaction_follows_execution_unless_overridden(self):
         cfg = Settings.load(Path(__file__).resolve().parents[1] / "configs" / "sf-s1.toml")
@@ -93,8 +100,8 @@ class AdmissionTests(unittest.TestCase):
 
     def test_configuration(self):
         scheduler = ContinuousScheduler.from_config({
-            "instances": 4, "stagger_ms": 50, "execution": "continuous",
-            "late_policy": "revalidate", "repeat_delay_ms": 25,
+            "instances": 4, "stagger_ms": 50, "execution": "SF-S2",
+            "reuse_cross_step": True, "repeat_delay_ms": 25,
         })
         self.assertEqual(scheduler.repeat_delay_ms, 25)
         self.assertEqual(scheduler.late_policy, LatePolicy.REVALIDATE)

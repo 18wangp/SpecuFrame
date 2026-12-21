@@ -1,15 +1,6 @@
 """Terminal review observations and text-only decisions."""
 
 
-def refresh_observation(candidate, refresh):
-    """Replace only the current review frame, keeping the executor record immutable."""
-    shot, tree, elapsed = refresh(candidate["step"], review=True)
-    candidate.update(screenshot=shot, ui_tree=tree, observation_refreshed=True,
-                     refresh_ms=round(elapsed, 2))
-    return dict(observation_refreshed=True, refresh_ms=candidate["refresh_ms"],
-                review_screenshot=shot)
-
-
 def decision(result, *, short_interact=False):
     if not isinstance(result, dict):
         raise ValueError("Expected a verification object")

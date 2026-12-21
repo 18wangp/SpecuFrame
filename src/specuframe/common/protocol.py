@@ -31,31 +31,3 @@ def normalize_planning_advice(value):
     if isinstance(value, list) and all(isinstance(item, str) for item in value):
         return "\n".join(value)
     raise ValueError("planning_advice must be a string")
-
-
-def read_jsonl(path: Path, offset: int = 0) -> tuple[list[dict], int]:
-    """Read a fixed byte snapshot, leaving a partial trailing line unconsumed."""
-    if type(offset) is not int or offset < 0:
-        raise ValueError("offset must be a nonnegative byte offset")
-    try:
-        stream = Path(path).open("rb")
-    except FileNotFoundError:
-        if offset:
-            raise ValueError("Log disappeared after previous reads")
-        return [], 0
-    records = []
-    with stream:
-        size = stream.seek(0, os.SEEK_END)
-        if size < offset:
-            raise ValueError("Log was truncated after previous reads")
-        stream.seek(offset)
-        while offset < size:
-            line = stream.readline(size - offset)
-            if not line.endswith(b"\n"):
-                break
-            record = json.loads(line)
-            if not isinstance(record, dict):
-                raise ValueError("Each JSONL record must be an object")
-            records.append(record)
-            offset = stream.tell()
-    return records, offset

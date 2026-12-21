@@ -72,7 +72,6 @@ class DeepSeek:
             verification_mode="delegate",
             verification_include_answer=False,
             reuse_finish_context=True,
-            verification_step_limit_only=True,
             finish_enable_thinking=True,
             handoff_enable_thinking=True,
             async_web=True,

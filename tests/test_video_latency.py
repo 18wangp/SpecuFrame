@@ -123,11 +123,11 @@ class TestClickSettle(unittest.TestCase):
 
 
 class TestClickConfig(unittest.TestCase):
-    def test_default_and_stage2_use_stable_transitions_and_small_updates(self):
+    def test_default_and_both_profiles_use_stable_transitions_and_small_updates(self):
         from specuframe.config import Settings
 
-        stage2 = Path(__file__).resolve().parents[1] / "configs" / "stage2.toml"
-        for cfg in (Settings(), Settings.load(stage2)):
+        root = Path(__file__).resolve().parents[1] / "configs"
+        for cfg in (Settings(), Settings.load(root / "sf-s1.toml"), Settings.load(root / "sf-s2.toml")):
             self.assertTrue(cfg.device.stable_click_transition)
             self.assertTrue(cfg.device.early_click_settle)
 

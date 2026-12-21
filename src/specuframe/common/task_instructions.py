@@ -27,11 +27,6 @@ def app_observation_note(instruction: str, *, app_name: str = "", app_name_chn: 
     return YOUKU_PLAYBACK_NOTE if is_youku and YOUKU_PLAYBACK_NOTE not in instruction else ""
 
 
-def with_app_observation_note(instruction: str, *, app_name: str = "", app_name_chn: str = "") -> str:
-    note = app_observation_note(instruction, app_name=app_name, app_name_chn=app_name_chn)
-    return instruction + "\n\n" + note if note else instruction
-
-
 def task_context(instruction: str, *, user_preferences: str = "", app_note: str = "",
                  operation_preferences: str = "", helper: bool = False) -> str:
     """Render variable context once, outside the cacheable role instructions."""

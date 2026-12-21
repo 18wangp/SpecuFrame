@@ -1,17 +1,6 @@
 """Shared parsing and validation for per-request generation options."""
 
 
-def parse_bool(value):
-    if isinstance(value, bool):
-        return value
-    text = str(value).strip().lower()
-    if text in {"true", "1", "yes", "on"}:
-        return True
-    if text in {"false", "0", "no", "off"}:
-        return False
-    raise ValueError(f"Expected true or false, got {value!r}")
-
-
 def resolve_temperature(value, *, enable_thinking: bool) -> float:
     """Qwen3.8 model-card temperatures; explicit numeric overrides remain supported."""
     if isinstance(value, str) and value.strip().lower() == "auto":

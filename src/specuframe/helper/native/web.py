@@ -9,7 +9,6 @@ import codecs
 import re
 import time
 from ada_url import URL
-import httpx
 from .render import DshRenderer
 from .transport import check_response
 
@@ -94,11 +93,6 @@ def merge_results(groups):
     return dict(
         sources=out[:10], truncated=len(out) > 10 or any(len(g) > 10 for g in groups)
     )
-
-
-def format_sources(groups):
-    result = merge_results(groups)
-    return DshRenderer().search(result), result["sources"]
 
 
 def valid_url(url):

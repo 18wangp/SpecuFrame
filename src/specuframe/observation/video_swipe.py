@@ -18,10 +18,6 @@ def body_change(diff):
     return _fraction(diff, (0, inset, w, h - inset))
 
 
-def compare_terminal(old, new):
-    return compare_page(old, new, "terminal")
-
-
 def compare_page(old, new, kind):
     if old.size != new.size:
         return dict(accept=False, why="size")

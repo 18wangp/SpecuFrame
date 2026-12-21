@@ -148,13 +148,3 @@ def retry_delay(error, attempt, rng=random.random):
         return None
     local = min(10, 0.5 * 2**attempt) * (1 + (rng() * 2 - 1) * 0.1)
     return provider if provider is not None else min(10, local)
-
-
-def wait_delay(seconds, deadline, cancel=None):
-    if time.monotonic() + seconds >= deadline:
-        raise TimeoutError("Helper review deadline exceeded")
-    if cancel is not None:
-        if cancel.wait(seconds):
-            raise RuntimeError("Helper cancelled")
-    else:
-        time.sleep(seconds)
