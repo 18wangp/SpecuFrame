@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from time import monotonic
 from .pool import RequestClock
 from ..candidates import Request, Check, LatePolicy, reject_reason
+from ..validation.page import rejected_reference
 
 
 @dataclass
@@ -161,7 +162,7 @@ class Scheduler:
             **stats,
         )
 
-    async def _validate(self, step, request, action, arrival, proposal):
+    async def _validate(self, step, request, action, arrival, proposal, retry_after=None):
         check = None
         if proposal and request.step is not step:
             reason = "stale_terminal"
@@ -176,7 +177,7 @@ class Scheduler:
             except TimeoutError:
                 latest = None
             reference_done = monotonic()
-            check = Check(request, action, step, latest, self.previous)
+            check = Check(request, action, step, latest, self.previous, retry_after)
             reason = (
                 "no_reference"
                 if latest is None
@@ -188,6 +189,7 @@ class Scheduler:
                 )
             )
             validated = monotonic()
+            exemption = getattr(self.validator, "page_exemption", None)
             self.trace(
                 "validate",
                 step=step.step_id,
@@ -195,6 +197,8 @@ class Scheduler:
                 late=check.late,
                 kind=action["action"],
                 streaming=bool(proposal),
+                retry_after=retry_after.frame_id if retry_after else None,
+                page_exemption=exemption(check) if reason is None and exemption else None,
                 reference_ms=(reference_done - before_check) * 1000,
                 compare_ms=(validated - reference_done) * 1000,
                 duration_ms=(validated - before_check) * 1000,
@@ -243,6 +247,7 @@ class Scheduler:
         winner = None
         errors = 0
         retries = 0
+        rejected_kind = retry_after = None
         try:
             # The producer runs independently. A negative acknowledgement must
             # interrupt even a model that has not returned a single token yet.
@@ -280,11 +285,16 @@ class Scheduler:
                 if action is None:
                     self.resume.set()
                     if same:
+                        rejected_kind = retry_after = None
                         errors += 1
                         if sync or errors >= self.e.max_errors:
                             raise RuntimeError(f"Prediction failed: {stats['error']}")
                     continue
-                check, reason = await self._validate(step, request, action, arrival, proposal)
+                retry = retry_after if same and action["action"] == rejected_kind else None
+                check, reason = await self._validate(step, request, action, arrival, proposal, retry)
+                if same:
+                    retry_after = rejected_reference(check, reason) if check else None
+                    rejected_kind = action["action"] if retry_after else None
                 if reason is None:
                     self.trace(
                         "accept",

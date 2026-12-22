@@ -3,6 +3,7 @@
 import re
 from ..observation.video_click import luma, compare
 from ..observation.video_swipe import compare_page, compare_swipe
+from .page import page_exemption
 
 
 def planes(before, after):
@@ -26,13 +27,15 @@ def label(frame, point):
 
 
 class Screen:
+    page_exemption = staticmethod(page_exemption)
+
     def validate(self, check):
         before, after = check.request.observation.data, check.latest.data
         if before.size != after.size:
             return False
         action = check.action
         kind = action["action"]
-        if kind == "open":
+        if kind == "open" or self.page_exemption(check):
             return True
         old, new = planes(before, after)
         if kind in {"click", "long_press"}:

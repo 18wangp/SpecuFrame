@@ -93,6 +93,15 @@ specuframe direct --host "$PHONE_REACHABLE_IP" --port "$PORT" --ticket "$PRIVATE
 
 `SPECUFRAME_OCR_DIR` 默认指向 `~/.local/share/specuframe/ocr`。工作进程使用其中的 `venv/bin/python`、`lib/`、`characters.json` 和与本机 GPU 兼容的 `tiny-*.plan`，需要 PyTorch、TensorRT、OpenCV 和 NumPy。没有这套资源时，在 TOML 的 `[device]` 下设 `video_ocr = false`，明确使用纯视觉输入。视频匹配使用帧标识及几何尺寸。OCR 坐标从原始视频帧按截图尺寸转换到 0–1000，点击下发时才转换到物理像素。
 
+## 动作采纳
+
+SF-S1 和 SF-S2 对当前步使用相同的页面变化校验。每次仍需取得参照帧并确认画面尺寸一致。跨步候选沿用原有复核规则。
+
+- `answer`、`interact` 的页面变化拒绝阈值为 30%，`wait` 为 40%。同一步内，首次因画面变化被拒后，连续输出同一工具且输入帧严格晚于首次拒绝的参照帧时，跳过页面变化检查。并行请求中尚未看到新画面的同类候选仍按正常阈值检查，保留首次参照帧。
+- `Back` 和 `swipe` 只看上一步采纳的动作。连续返回、连续滑动（不限方向、区域），以及紧跟 `answer`、`interact`、`wait` 的返回或滑动，均跳过页面变化检查。其余情况下，`Back` 在页面主体变化达到 40% 时拒绝，`swipe` 在页面主体和滑动区域的变化都达到 40% 时拒绝。
+
+`trace.jsonl` 的 `validate` 事件中，`retry_after` 记录首次被拒的参照帧编号。`page_exemption` 的 `fresh_retry`、`repeated_action`、`after_non_device` 分别表示新帧重试、连续同类动作、跟在无手机操作的步骤之后。
+
 ## 回放和比较
 
 按[快速开始](../README.zh-CN.md#快速开始)运行离线模拟后，可用 `python examples/scheduler_matrix.py` 检查不同实例数、预填充、历史压缩和调度方式的组合。
@@ -119,6 +128,15 @@ specuframe report runs/SESSION_ID
 Start with the [offline replay](../README.md#quick-start). To test scheduler combinations, run `python examples/scheduler_matrix.py`. Run the test suite with `python -m unittest discover -s tests -v`. Some adapter tests require the optional live dependencies.
 
 Use the session ID from the replay to run `specuframe report runs/SESSION_ID`. Inspect `trace.jsonl` in that directory for request launches, validation, and dispatch events. Simulated timings are for debugging only.
+
+### Action admission
+
+Both schedulers require a reference frame and matching dimensions. The following exceptions apply only to current-step predictions.
+
+- A page change of 30% rejects `answer` and `interact`. The threshold for `wait` is 40%. Consecutive predictions of the same tool can skip that check once the input frame is strictly newer than the first rejected reference in this step. Overlapping predictions based on older frames still undergo normal validation.
+- `Back` and `swipe` skip page-change checks when repeating the same tool or immediately following `answer`, `interact` or `wait`. Swipe direction and region can change. Otherwise `Back` requires less than 40% change in the screen body. A swipe passes if either the body or gesture region changes by less than 40%.
+
+The `validate` event reports the original rejected frame ID in `retry_after` and the applied exception in `page_exemption`.
 
 ### Live deployments
 

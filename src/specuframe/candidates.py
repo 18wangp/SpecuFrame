@@ -50,6 +50,8 @@ class Check:
     current: Step
     latest: Observation
     previous_action: Action | None
+    # First rejected reference in a run of same-tool predictions for this step.
+    retry_after: Observation | None = None
 
     @property
     def late(self) -> bool:

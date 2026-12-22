@@ -90,6 +90,7 @@ class Runtime:
 
         async def invalidate():
             ctx.epoch += 1
+            scheduler.previous = None
             s.trace("receipt_invalidated", step=len(s.steps), epoch=ctx.epoch)
             await scheduler.cancel_workers()
 
