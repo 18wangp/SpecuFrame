@@ -24,8 +24,7 @@ Helper 默认从 `DEEPSEEK_API_KEY` 读取凭据，通过 Messages 和 Files 接
 ```toml
 [executor]
 execution = "SF-S2"
-stagger_ms = 100
-repeat_delay_ms = 100
+request_interval_ms = 100
 reuse_cross_step = true
 prefill = "off"
 
@@ -34,7 +33,12 @@ compaction = "sync"
 wait_for_sync = false
 ```
 
-SF-S2 在每条新指令开始时立即启动首个实例，其余实例按 `stagger_ms` 依次启动。已启动的实例从模型返回时开始计时，经过 `repeat_delay_ms` 后可再次取帧。设为 0 时没有额外等待。一个实例再次发起请求不会推迟其他实例首次启动的时间。两个参数均为非负整数，单位为毫秒。SF-S1 的 `stagger_ms` 仍控制步内相邻请求的发起间隔，`repeat_delay_ms` 仅作用于 SF-S2。
+`request_interval_ms` 控制所有执行器实例相邻两次推理请求发起的最小间隔，默认 100 ms，设为 0 可关闭限速。首次请求、后续请求和重试共用同一时钟。间隔到达后，调度器选择就绪实例，再读取最新观察。若实例都在忙，就等其中一个就绪。下一次间隔从实际发起时刻算起，模型返回后没有额外等待。Helper 请求和历史预填充不占用这个间隔。
+
+- SF-S1 每一步重新计时。采纳动作后取消本步其余请求。完成动作回执和页面等待后，新一步的首个就绪实例可以立即发起请求。
+- SF-S2 每条用户指令重新计时。采纳普通动作后继续保留在途请求和全局计时。
+
+旧配置中的 `stagger_ms` 按全局最小间隔读取，`repeat_delay_ms` 已停用。建议迁移到单个 `request_interval_ms` 参数。
 
 省略 `context.compaction` 或设置为 `"auto"` 时，SF-S1 默认分组换班，SF-S2 和串行默认统一切换历史。Python 中通过 `cfg.compaction` 查看生效的模式。显式指定的 `rolling`、`sync` 或 `off` 优先。
 

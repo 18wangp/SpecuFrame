@@ -32,12 +32,13 @@ class ExecutionConfigTests(unittest.TestCase):
         self.assertEqual(Settings().executor.execution, "SF-S1")
         s1 = Settings.load(root / "sf-s1.toml")
         self.assertEqual(s1.executor.execution, "SF-S1")
+        self.assertEqual(s1.executor.request_interval_ms, 100)
         self.assertEqual(s1.compaction, "rolling")
         s2 = Settings.load(root / "sf-s2.toml")
         self.assertEqual(s2.executor.execution, "SF-S2")
-        self.assertEqual((s2.executor.stagger_ms, s2.executor.repeat_delay_ms), (100, 100))
-        self.assertEqual(ExecutorConfig(execution="SF-S2").repeat_delay_ms, 100)
-        self.assertEqual(ContinuousScheduler().repeat_delay_ms, 100)
+        self.assertEqual(s2.executor.request_interval_ms, 100)
+        self.assertEqual(ExecutorConfig(execution="SF-S2").request_interval_ms, 100)
+        self.assertEqual(ContinuousScheduler().request_interval_ms, 100)
         self.assertEqual(s2.compaction, "sync")
         self.assertFalse(s2.wait_for_sync)
         self.assertTrue(s2.executor.reuse_cross_step)
@@ -87,11 +88,25 @@ class ExecutionConfigTests(unittest.TestCase):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 ExecutorConfig(**args)
 
-    def test_invalid_repeat_delay(self):
+    def test_invalid_request_interval(self):
         for delay in (-1, 0.5, False, "10"):
             for cls in (ExecutorConfig, ContinuousScheduler):
                 with self.subTest(delay=delay, cls=cls), self.assertRaises(ValueError):
-                    cls(repeat_delay_ms=delay)
+                    cls(request_interval_ms=delay)
+
+    def test_legacy_launch_spacing_is_migrated_once(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "legacy.toml"
+            path.write_text('[executor]\nstagger_ms = 40\nrepeat_delay_ms = 300\n')
+            with self.assertWarnsRegex(FutureWarning, "repeat_delay_ms"):
+                self.assertEqual(Settings.load(path).executor.request_interval_ms, 40)
+        with self.assertWarns(FutureWarning):
+            s = ContinuousScheduler.from_config(
+                dict(execution="SF-S2", stagger_ms=0, repeat_delay_ms=200)
+            )
+        self.assertEqual(s.request_interval_ms, 0)
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            ExecutorConfig(request_interval_ms=100, stagger_ms=75)
 
 
 class AdmissionTests(unittest.TestCase):
@@ -100,13 +115,13 @@ class AdmissionTests(unittest.TestCase):
 
     def test_configuration(self):
         scheduler = ContinuousScheduler.from_config({
-            "instances": 4, "stagger_ms": 50, "execution": "SF-S2",
-            "reuse_cross_step": True, "repeat_delay_ms": 25,
+            "instances": 4, "request_interval_ms": 50, "execution": "SF-S2",
+            "reuse_cross_step": True,
         })
-        self.assertEqual(scheduler.repeat_delay_ms, 25)
+        self.assertEqual(scheduler.request_interval_ms, 50)
         self.assertEqual(scheduler.late_policy, LatePolicy.REVALIDATE)
         self.assertEqual(ContinuousScheduler().late_policy, LatePolicy.DISCARD)
-        for args in ({"instances": 0}, {"stagger_ms": -1}, {"late_policy": "unknown"}):
+        for args in ({"instances": 0}, {"request_interval_ms": -1}, {"late_policy": "unknown"}):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 ContinuousScheduler(**args)
 
@@ -158,6 +173,23 @@ class AdmissionTests(unittest.TestCase):
 
 
 class StreamTests(unittest.IsolatedAsyncioTestCase):
+    async def test_one_launch_interval_includes_retries_and_step_changes(self):
+        loop = asyncio.get_running_loop()
+        calls = []
+
+        async def predict(req):
+            calls.append((req.step.step_id, loop.time()))
+            return GENRE if req.step is NEXT else YEAR
+
+        await asyncio.wait_for(ContinuousScheduler(2, 30).run(
+            START, observe=lambda: NEW if len(calls) >= 3 else OLD, predict=predict,
+            validate=lambda check: check.request.request_id != 1,
+            commit=lambda check: NEXT if check.current is START else None,
+        ), timeout=2)
+        self.assertEqual([step for step, _ in calls], [1, 1, 2])
+        for (_, start), (_, end) in zip(calls, calls[1:]):
+            self.assertGreaterEqual(end - start, 0.029)
+
     async def test_same_replay_different_sources(self):
         a, rejected = await replay(LatePolicy.DISCARD)
         b, accepted = await replay(LatePolicy.REVALIDATE)

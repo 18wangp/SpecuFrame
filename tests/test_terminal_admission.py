@@ -27,8 +27,7 @@ class EarlyTerminalTests(unittest.IsolatedAsyncioTestCase):
                 execution=execution,
                 instances=1 if execution == "serial" else 2,
                 prefill="off",
-                stagger_ms=0,
-                repeat_delay_ms=0,
+                request_interval_ms=0,
             ),
             helper=HelperConfig(enabled=helper is not None),
         )

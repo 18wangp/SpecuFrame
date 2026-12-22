@@ -1,38 +1,41 @@
-"""One asynchronous, staggered stream per active user instruction."""
+"""A single launch clock per active user instruction."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import InitVar, dataclass
 from typing import Mapping
 
 from .candidates import Action, Check, LatePolicy, Observation, Request, Step, Validator, reject_reason
-from .config import ExecutorConfig
+from .config import ExecutorConfig, request_interval
+from .executor.pool import RequestClock
 
 
 @dataclass(frozen=True)
 class ContinuousScheduler:
     instances: int = 2
-    stagger_ms: int = 100
+    request_interval_ms: int | None = None
     late_policy: LatePolicy = LatePolicy.DISCARD
-    repeat_delay_ms: int = 100
+    repeat_delay_ms: InitVar[int | None] = None
+    stagger_ms: InitVar[int | None] = None
 
-    def __post_init__(self):
+    def __post_init__(self, repeat_delay_ms, stagger_ms):
         if type(self.instances) is not int or self.instances < 1:
             raise ValueError("instances must be a positive integer")
-        for name in ("stagger_ms", "repeat_delay_ms"):
-            value = getattr(self, name)
-            if type(value) is not int or value < 0:
-                raise ValueError(f"{name} must be a non-negative integer")
+        interval = request_interval(self.request_interval_ms, stagger_ms, repeat_delay_ms)
+        object.__setattr__(self, "request_interval_ms", interval)
         object.__setattr__(self, "late_policy", LatePolicy(self.late_policy))
 
     @classmethod
     def from_config(cls, config: Mapping) -> "ContinuousScheduler":
-        keys = ("execution", "instances", "stagger_ms", "repeat_delay_ms", "reuse_cross_step", "late_policy")
+        keys = (
+            "execution", "instances", "request_interval_ms", "reuse_cross_step",
+            "late_policy", "stagger_ms", "repeat_delay_ms",
+        )
         executor = ExecutorConfig(**{k: config[k] for k in keys if k in config})
         if executor.execution != "SF-S2":
             raise ValueError("expected executor.execution = 'SF-S2'")
         policy = LatePolicy.REVALIDATE if executor.reuse_cross_step else LatePolicy.DISCARD
-        return cls(executor.instances, executor.stagger_ms, policy, executor.repeat_delay_ms)
+        return cls(executor.instances, executor.request_interval_ms, policy)
 
     async def run(
         self,
@@ -57,25 +60,27 @@ class ContinuousScheduler:
         current = initial
         previous_action = None
         results = asyncio.Queue(maxsize=self.instances)
-        loop = asyncio.get_running_loop()
+        clock = RequestClock(self.request_interval_ms)
+        launch = asyncio.Lock()
         request_id = 0
 
         async def infer(lane: int):
             nonlocal request_id
             while True:
-                request_id += 1
-                request = Request(request_id, lane, current, observe())
+                # The lock protects only launch timing and sampling. Inference overlaps.
+                async with launch:
+                    await clock.wait()
+                    request_id += 1
+                    request = Request(request_id, lane, current, observe())
+                    clock.launched()
                 action = await predict(request)
-                returned = loop.time()
                 # A queued result cannot become a late arrival in the next step.
                 await results.put((request, action, current))
-                await asyncio.sleep(max(0, returned + self.repeat_delay_ms / 1000 - loop.time()))
+                await asyncio.sleep(0)  # Yield even for immediate simulated predictions.
 
         async def dispatch():
             async with asyncio.TaskGroup() as workers:
                 for lane in range(self.instances):
-                    if lane:
-                        await asyncio.sleep(self.stagger_ms / 1000)
                     workers.create_task(infer(lane))
 
         async with asyncio.TaskGroup() as tasks:

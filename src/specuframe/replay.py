@@ -84,7 +84,7 @@ async def run(cfg, session):
         async def predict(self, request):
             # First request is slow so a second replica can win even on a CPU.
             if request.request_id == 1 and cfg.executor.instances > 1:
-                await asyncio.sleep(min(0.5, cfg.executor.stagger_ms / 1000 + 0.04))
+                await asyncio.sleep(min(0.5, cfg.executor.request_interval_ms / 1000 + 0.04))
             return await super().predict(request)
 
     model = Race(cfg, actions)

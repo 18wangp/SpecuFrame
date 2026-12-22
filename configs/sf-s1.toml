@@ -7,7 +7,8 @@ endpoints = ["http://127.0.0.1:8000/v1", "http://127.0.0.1:8001/v1"]
 model = "qwen4-35b-a3b"
 # SF-S1 适合模型实例有限的部署。动作采纳后取消同一步的其余推理。
 execution = "SF-S1"
-stagger_ms = 100
+# 所有实例共用的最小请求发起间隔，每步重新计时。
+request_interval_ms = 100
 prefill = "ahead"
 max_steps = 64
 [context]

@@ -67,7 +67,7 @@ Requests for the same step share an execution history. Each samples the latest u
 
 #### SF-S1 for limited concurrency
 
-SF-S1 spaces out requests within each step. Once an action wins, the runtime cancels the remaining requests for that step. Prefill lets the other replicas process the history needed for the next step while the phone carries out the action.
+SF-S1 starts a new schedule at each step. The first ready replica can launch immediately. All later requests in that step, including retries, share one minimum launch interval. Once an action wins, the runtime cancels the remaining requests. Prefill lets other replicas prepare the next history while the phone carries out the action.
 
 Our local deployment uses two independent `qwen4-35b-a3b` replicas to limit the impact of concurrent requests on single-request latency. In step 2 below, B is already processing the newer frame F7 when A’s candidate fails validation. The retry is already underway.
 
@@ -75,9 +75,9 @@ Our local deployment uses two independent `qwen4-35b-a3b` replicas to limit the 
 
 #### SF-S2 for ample concurrency
 
-SF-S2 staggers only the initial launches of the inference streams. Each stream then samples frames, runs inference, and starts new requests independently. When the runtime accepts a device action, the other streams keep running.
+SF-S2 uses one launch schedule for the entire user instruction. After the runtime accepts a device action, outstanding requests keep running and the next launch still respects the interval from the previous launch.
 
-In the diagram, four streams start Δt apart. Each prediction takes d = 4Δt, and each stream starts its next request immediately on return. The first requests start at 0, Δt, 2Δt, and 3Δt. Starting at time d, a candidate arrives every Δt.
+The diagram shows four replicas sharing a global launch interval Δt. Each prediction takes d = 4Δt. The first four requests start at 0, Δt, 2Δt, and 3Δt. From time d onward, a candidate arrives every Δt and a ready replica can immediately start another request.
 
 ![Four SF-S2 streams continuously sample frames and return candidates A0 through A7. Accepting an action leaves other streams running.](docs/figures/sf-s2-flow.svg)
 
@@ -113,8 +113,7 @@ Live operation can send instructions, screenshots and extracted text to model pr
 
 | Setting | [SF-S1](configs/sf-s1.toml) | [SF-S2](configs/sf-s2.toml) |
 | --- | --- | --- |
-| `executor.stagger_ms` | 100 ms between launches within a step | 100 ms between initial launches per instruction |
-| `executor.repeat_delay_ms` | Unused | 100 ms per replica after a return |
+| `executor.request_interval_ms` | 100 ms across all replicas, reset each step | 100 ms across all replicas, carried across steps |
 | `executor.prefill` | Warm other replicas | Off |
 | `device.swipe_gesture` | `"f80"` | `"f80"` |
 | `executor.reuse_cross_step` | Off | Recheck eligible clicks from one step back |

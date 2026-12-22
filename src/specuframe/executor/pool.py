@@ -2,6 +2,26 @@
 
 import asyncio
 from collections import deque
+from time import monotonic
+
+
+class RequestClock:
+    """One launch deadline shared by all replicas. A missed slot never accumulates."""
+
+    def __init__(self, interval_ms):
+        self.interval = interval_ms / 1000
+        self.reset()
+
+    def reset(self):
+        self.next_at = 0.0
+
+    async def wait(self):
+        # Wait before selecting a frame. Kernel timers can wake slightly early.
+        while (remaining := self.next_at - monotonic()) > 0:
+            await asyncio.sleep(remaining)
+
+    def launched(self):
+        self.next_at = monotonic() + self.interval
 
 
 class Pool:

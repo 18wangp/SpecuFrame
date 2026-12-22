@@ -3,6 +3,26 @@
 from dataclasses import InitVar, dataclass, field, fields
 from pathlib import Path
 import tomllib
+import warnings
+
+
+def request_interval(value, stagger_ms, repeat_delay_ms):
+    """Migrate old launch spacing without adding a post-return delay."""
+    for name, delay in (("request_interval_ms", value), ("stagger_ms", stagger_ms),
+                        ("repeat_delay_ms", repeat_delay_ms)):
+        if delay is not None and (type(delay) is not int or delay < 0):
+            raise ValueError(f"{name} expects a non-negative integer")
+    if stagger_ms is not None or repeat_delay_ms is not None:
+        if value is not None and stagger_ms is not None and value != stagger_ms:
+            raise ValueError("Conflicting request_interval_ms and legacy stagger_ms")
+        warnings.warn(
+            "Use request_interval_ms instead of stagger_ms. The global launch interval "
+            "replaces per-replica delays, so repeat_delay_ms is ignored.",
+            FutureWarning, stacklevel=3,
+        )
+        if value is None:
+            value = stagger_ms
+    return 100 if value is None else value
 
 
 @dataclass(frozen=True)
@@ -11,7 +31,8 @@ class ExecutorConfig:
     endpoints: tuple[str, ...] = ("http://127.0.0.1:8000/v1", "http://127.0.0.1:8001/v1")
     model: str = "qwen4-35b-a3b"
     api_key_env: str = "MOBILE_AGENT_API_KEY"
-    stagger_ms: int = 100
+    # Global minimum between launches, per step in SF-S1 and per instruction in SF-S2.
+    request_interval_ms: int | None = None
     # SF-S1 frees scarce replicas on acceptance. SF-S2 keeps a continuous
     # stream when there are enough replicas to overlap consecutive steps.
     execution: str = "SF-S1"
@@ -21,14 +42,12 @@ class ExecutorConfig:
     timeout: float = 180.0
     max_errors: int = 3
     reuse_cross_step: bool | None = None
-    # SF-S2 staggers each replica's first launch, then delays only that replica.
-    repeat_delay_ms: int = 100
+    repeat_delay_ms: InitVar[int | None] = None
+    stagger_ms: InitVar[int | None] = None
 
-    def __post_init__(self, late_policy):
-        for name in ("stagger_ms", "repeat_delay_ms"):
-            value = getattr(self, name)
-            if type(value) is not int or value < 0:
-                raise ValueError(f"executor.{name} expects a non-negative integer")
+    def __post_init__(self, late_policy, repeat_delay_ms, stagger_ms):
+        interval = request_interval(self.request_interval_ms, stagger_ms, repeat_delay_ms)
+        object.__setattr__(self, "request_interval_ms", interval)
         mode = {"cancel_on_accept": "SF-S1", "continuous": "SF-S2"}.get(
             self.execution, self.execution
         )

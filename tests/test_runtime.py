@@ -23,7 +23,7 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(directory.cleanup)
         self.session = Session(directory.name)
         self.device = Device()
-        self.cfg = Settings(executor=ExecutorConfig(stagger_ms=2), helper=HelperConfig(enabled=False))
+        self.cfg = Settings(executor=ExecutorConfig(request_interval_ms=2), helper=HelperConfig(enabled=False))
 
     def runtime(self, actions, helper=None):
         cfg = replace(self.cfg, helper=replace(self.cfg.helper, enabled=helper is not None))
@@ -193,7 +193,7 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
 
     async def test_sf_s2_compression_continues_with_a_busy_replica(self):
         self.cfg = replace(
-            self.cfg, executor=ExecutorConfig(execution="SF-S2", prefill="off", stagger_ms=1)
+            self.cfg, executor=ExecutorConfig(execution="SF-S2", prefill="off", request_interval_ms=1)
         )
         self.seed_compression()
         rt = self.runtime([])
@@ -219,7 +219,7 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
             await advanced.wait()
             self.assertEqual(self.device.actions, [OTHER])
             slow, fast = requests[:2]
-            # With no repeat delay a request can start before the last result wins.
+            # With a short launch interval a request can start before the last result wins.
             following = next(r for r in requests if r.step.step_id == 3)
             self.assertEqual([slow.instance, fast.instance, following.instance], [0, 1, 1])
             self.assertEqual(len({r.observation.frame_id for r in requests}), len(requests))
@@ -234,52 +234,96 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.device.actions, [OTHER])
         self.assertEqual(self.model.prefills, [])
 
-    async def test_sf_s2_fast_lane_repeats_during_startup(self):
+    async def test_sf_s1_resets_global_interval_at_each_step(self):
+        self.cfg = replace(self.cfg, executor=ExecutorConfig(request_interval_ms=3000))
+        rt = self.runtime([CLICK, OTHER, ANSWER])
+        await asyncio.wait_for(rt.start("two steps"), 1)
+        self.assertEqual(self.device.actions, [CLICK, OTHER])
+        self.assertEqual([r.step.step_id for r in self.model.requests], [1, 2, 3])
+
+    async def test_sf_s2_preserves_global_interval_across_steps(self):
         self.cfg = replace(
-            self.cfg,
-            executor=ExecutorConfig(
-                execution="SF-S2", prefill="off", stagger_ms=80, repeat_delay_ms=12
-            ),
+            self.cfg, executor=ExecutorConfig(
+                execution="SF-S2", prefill="off", request_interval_ms=50
+            )
         )
-        rt = self.runtime([])
+        rt = self.runtime([CLICK, ANSWER])
+        await asyncio.wait_for(rt.start("two steps"), 1)
+        launches = [r for r in self.session.trace.rows if r["event"] == "request"]
+        self.assertEqual([r["step"] for r in launches], [1, 2])
+        self.assertGreaterEqual(launches[1]["ms"] - launches[0]["ms"], 49)
+
+    async def test_global_interval_covers_retries_and_busy_replicas(self):
+        for mode in ("SF-S1", "SF-S2"):
+            with self.subTest(mode=mode):
+                cfg = replace(
+                    self.cfg, executor=ExecutorConfig(
+                        execution=mode, prefill="off", request_interval_ms=30
+                    )
+                )
+                device, model = Device(), Model(cfg, [])
+                scheduler = Scheduler(cfg, model, Context(cfg, model, self.session), device, device)
+                calls = []
+                both_busy, release = asyncio.Event(), asyncio.Event()
+                loop = asyncio.get_running_loop()
+
+                async def predict(req):
+                    calls.append((req, loop.time()))
+                    if req.request_id <= 2:
+                        if req.request_id == 2:
+                            both_busy.set()
+                        await release.wait()
+                        return CLICK, {}
+                    if req.request_id == 3:
+                        await asyncio.Future()
+                    return OTHER, {}
+
+                model.predict = predict
+                device.validate = lambda check: check.action == OTHER
+                async with asyncio.timeout(2):
+                    try:
+                        job = asyncio.create_task(scheduler.decide(Step("s", 1, 1, ()), None))
+                        await both_busy.wait()
+                        # Two slots elapse. No frames should be sampled for queued work.
+                        await asyncio.sleep(0.070)
+                        self.assertEqual(device.sequence, 2)
+                        release.set()
+                        winner, _ = await job
+                        self.assertEqual(winner.request.request_id, 4)
+                    finally:
+                        job.cancel()
+                        await asyncio.gather(job, return_exceptions=True)
+                        await scheduler.cancel_workers()
+                self.assertEqual(len(calls), 4)
+                self.assertEqual(len({r.observation.frame_id for r, _ in calls}), 4)
+                self.assertTrue(all(r.step is calls[0][0].step for r, _ in calls))
+                for (_, start), (_, end) in zip(calls, calls[1:]):
+                    self.assertGreaterEqual(end - start, 0.028)
+                self.assertNotEqual(calls[2][0].instance, calls[3][0].instance)
+
+    async def test_no_extra_delay_after_a_slow_return(self):
+        self.cfg = replace(
+            self.cfg, executor=ExecutorConfig(instances=1, request_interval_ms=200)
+        )
+        rt = self.runtime([ANSWER])
+        self.device.validate = lambda check: check.request.request_id > 1
         loop = asyncio.get_running_loop()
-        calls = []
-        returned = None
+        times = []
 
         async def predict(req):
-            nonlocal returned
-            calls.append((req.instance, loop.time(), req.observation.frame_id))
-            if req.instance == 1:
-                return ANSWER, {}
-            if len(calls) == 1:
-                await asyncio.sleep(0.01)
-                returned = loop.time()
-                return CLICK, {}
-            await asyncio.Future()
+            if req.request_id == 1:
+                await asyncio.sleep(0.25)
+            times.append(loop.time())
+            return ANSWER, {}
 
-        self.device.validate = lambda check: check.action == ANSWER
         self.model.predict = predict
-        await asyncio.wait_for(rt.start("one"), 2)
-        self.assertEqual([lane for lane, _, _ in calls], [0, 0, 1])
-        self.assertEqual(len({frame for _, _, frame in calls}), 3)
-        self.assertGreaterEqual(calls[1][1] - returned, 0.011)
-        self.assertGreaterEqual(calls[2][1] - calls[0][1], 0.078)
-
-    async def test_sf_s2_zero_delay_does_not_restart_stagger_after_acceptance(self):
-        self.cfg = replace(
-            self.cfg,
-            executor=ExecutorConfig(execution="SF-S2", prefill="off", stagger_ms=3000, repeat_delay_ms=0),
-        )
-        rt = self.runtime([CLICK, OTHER, ANSWER])
-        await asyncio.wait_for(rt.start("two"), 1)
-        self.assertEqual(self.device.actions, [CLICK, OTHER])
-        self.assertEqual({r.instance for r in self.model.requests}, {0})
-        self.assertEqual({r.step.step_id for r in self.model.requests}, {1, 2, 3})
+        await asyncio.wait_for(rt.start("retry"), 2)
+        self.assertLess(times[1] - times[0], 0.15)
 
     async def test_sf_s2_compression_waits_for_every_replica_before_dispatch(self):
         self.cfg = replace(
             self.cfg, context=ContextConfig(wait_for_sync=True), executor=ExecutorConfig(
-                execution="SF-S2", instances=4, stagger_ms=1, prefill="off"
+                execution="SF-S2", instances=4, request_interval_ms=1, prefill="off"
             )
         )
         self.seed_compression()
@@ -396,7 +440,7 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
             cfg = replace(
                 self.cfg,
                 executor=ExecutorConfig(
-                    execution="SF-S2", prefill="off", reuse_cross_step=reuse, stagger_ms=1
+                    execution="SF-S2", prefill="off", reuse_cross_step=reuse, request_interval_ms=1
                 ),
             )
             device = Device()
@@ -481,7 +525,7 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
 
     async def test_serial_rejection_does_not_speculate(self):
         self.cfg = replace(
-            self.cfg, executor=ExecutorConfig(instances=1, execution="serial", stagger_ms=0)
+            self.cfg, executor=ExecutorConfig(instances=1, execution="serial", request_interval_ms=0)
         )
         rt = self.runtime([ANSWER])
         seen = []
@@ -499,7 +543,7 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
 
     async def test_continuous_uses_receipt_gate(self):
         self.cfg = replace(
-            self.cfg, executor=ExecutorConfig(execution="SF-S2", prefill="off", stagger_ms=1)
+            self.cfg, executor=ExecutorConfig(execution="SF-S2", prefill="off", request_interval_ms=1)
         )
         rt = self.runtime([CLICK, OTHER, ANSWER])
         release = asyncio.Event()
@@ -522,7 +566,7 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
     def continuous_runtime(self, actions=(), helper=None):
         self.cfg = replace(
             self.cfg,
-            executor=ExecutorConfig(execution="SF-S2", prefill="off", stagger_ms=0, repeat_delay_ms=0),
+            executor=ExecutorConfig(execution="SF-S2", prefill="off", request_interval_ms=0),
         )
         return self.runtime(actions, helper)
 

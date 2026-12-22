@@ -3,7 +3,7 @@
 <desc id="desc">一行持续更新的视频帧位于两实例之间。第一步 A 和 B 共享历史 H1，分别取 F1 和 F2。A 的动作被采纳，取消 B 的请求，B 提前预填充 H2。第二步两实例共享 H2。A 的候选被丢弃时，B 已在处理 F7。B 的动作随后被采纳，A 提前预填充 H3。</desc>
 <rect x="0" y="0" width="1460" height="588" rx="21" fill="#F5F8FC" stroke="none" stroke-width="1.5"/>
 <text x="40" y="57" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="34" font-weight="700" text-anchor="start" fill="#142E46">SF-S1</text>
-<text x="1417" y="54" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" text-anchor="end" fill="#445E75">Δt 表示请求发起间隔</text>
+<text x="1417" y="54" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" text-anchor="end" fill="#445E75">Δt 表示步内全局最小请求发起间隔</text>
 <path d="M40 86H1420" fill="none" stroke="#BCCDDC" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
 <path d="M200 150V136H550V150" fill="none" stroke="#61778D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="none"/>
 <text x="375.0" y="124" font-family="Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#142E46">第 1 步  ·  共享历史 H1</text>

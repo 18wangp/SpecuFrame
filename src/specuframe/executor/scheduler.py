@@ -1,8 +1,9 @@
-"""Staggered launches, serial admission and one winner for any number of replicas."""
+"""Globally spaced launches, serial admission and one winner for any number of replicas."""
 
 import asyncio
 from dataclasses import dataclass, replace
 from time import monotonic
+from .pool import RequestClock
 from ..candidates import Request, Check, LatePolicy, reject_reason
 
 
@@ -28,8 +29,7 @@ class Scheduler:
         self.on_first = None
         self.on_review = None
         self.window = cfg.device.video_retry_window_ms / 1000
-        self.next_at = 0.0
-        self.started = set()
+        self.clock = RequestClock(self.e.request_interval_ms)
         self.seq = 0
         self.current = None
         self.previous = None
@@ -76,12 +76,7 @@ class Scheduler:
         # The announcement already owns this request's queue position.
         if terminal:
             return result
-        returned = monotonic()
         await self.results.put((request, *result, self.current))
-        # Only this lane stays unavailable. Admission and other launches continue.
-        if self.continuous and self.e.repeat_delay_ms:
-            await asyncio.sleep(max(0, returned + self.e.repeat_delay_ms / 1000 - monotonic()))
-        self.changed.set()
 
     def _choose(self, eligible, step):
         for i, t in list(self.active.items()):
@@ -89,19 +84,9 @@ class Scheduler:
                 del self.active[i]
         score = self.model.score if self.e.prefill == "off" else lambda i, history: 0
 
-        def choose(group):
-            return self.model.pool.choose(
-                group, self.active, self.ctx.prefills, lambda i: score(i, step.history)
-            )
-
-        if not self.continuous or len(self.started) == self.e.instances:
-            return choose(eligible)
-        # A fast replica can run again before the last replica has started.
-        if monotonic() >= self.next_at:
-            lane = choose(set(eligible) - self.started)
-            if lane is not None:
-                return lane
-        return choose(self.started.intersection(eligible))
+        return self.model.pool.choose(
+            eligible, self.active, self.ctx.prefills, lambda i: score(i, step.history)
+        )
 
     async def _produce(self, step, first, sync):
         initial = True
@@ -110,20 +95,15 @@ class Scheduler:
         unsent = set(self.ctx.active)
         pool_start = None
         while self.current is step:
-            if not self.continuous:
-                await asyncio.sleep(max(0, self.next_at - monotonic()))
+            await self.clock.wait()
             pool_start = pool_start or monotonic()
             self.changed.clear()
-            lane = self._choose(unsent if sync else self.ctx.active, step)
+            eligible = unsent if sync else self.ctx.active
+            lane = self._choose(eligible, step)
             if lane is None:
                 # Pool, cache and cancelled leases may belong to a previous step.
                 try:
-                    timeout = 0.005
-                    if self.continuous and len(self.started) < self.e.instances:
-                        remaining = self.next_at - monotonic()
-                        if remaining > 0:
-                            timeout = min(timeout, remaining)
-                    async with asyncio.timeout(timeout):
+                    async with asyncio.timeout(0.005):
                         await self.changed.wait()
                 except TimeoutError:
                     pass
@@ -160,12 +140,9 @@ class Scheduler:
                 age_ms=getattr(obs.data, "metrics", {}).get("frame_age_at_read_ms"),
                 estimated_prefix=self.model.score(lane, step.history),
             )
-            if not self.continuous:
-                self.next_at = monotonic() + self.e.stagger_ms / 1000
-            elif lane not in self.started:
-                self.started.add(lane)
-                self.next_at = monotonic() + self.e.stagger_ms / 1000
+            self.clock.launched()
             self.active[lane] = asyncio.create_task(self._infer(request))
+            self.active[lane].add_done_callback(lambda _: self.changed.set())
             if sync:
                 unsent.remove(lane)
                 if not unsent:
@@ -261,7 +238,7 @@ class Scheduler:
         sync = self.ctx.sync
         pending = set(self.ctx.active) if sync else set()
         if not self.continuous:
-            self.next_at = 0
+            self.clock.reset()
         self.producer = asyncio.create_task(self._produce(step, first, sync))
         winner = None
         errors = 0

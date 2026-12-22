@@ -21,7 +21,7 @@ async def run(root):
     for n, prefill, compaction, (execution, reuse) in cases:
         cfg = Settings(
             executor=ExecutorConfig(
-                instances=n, stagger_ms=1, prefill=prefill, execution=execution, reuse_cross_step=reuse
+                instances=n, request_interval_ms=1, prefill=prefill, execution=execution, reuse_cross_step=reuse
             ),
             helper=HelperConfig(review_interval_steps=2, max_parallel_reviews=2),
             # Force switches on short synthetic histories to exercise both cohorts.

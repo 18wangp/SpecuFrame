@@ -58,7 +58,7 @@ async def replay(policy: LatePolicy):
             stale_processed.set()
 
     scheduler = ContinuousScheduler.from_config(dict(
-        instances=2, stagger_ms=1, execution="SF-S2", reuse_cross_step=policy == LatePolicy.REVALIDATE
+        instances=2, request_interval_ms=1, execution="SF-S2", reuse_cross_step=policy == LatePolicy.REVALIDATE
     ))
     await asyncio.wait_for(scheduler.run(
         initial, observe=observe, predict=predict, validate=stable_click,
