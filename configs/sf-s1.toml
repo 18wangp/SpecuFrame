@@ -9,6 +9,8 @@ model = "qwen4-35b-a3b"
 execution = "SF-S1"
 # 所有实例共用的最小请求发起间隔，每步重新计时。
 request_interval_ms = 100
+# 连续两次相似点击或滑动后画面仍缺少变化时，向执行器提示。
+repeat_feedback = true
 prefill = "ahead"
 max_steps = 64
 [context]
@@ -27,6 +29,8 @@ prefetch_wait_ms = 300
 reasoning_effort = "low"
 [device]
 video_ocr = true
+# 同一步的三帧动态区域点击校验。
+dynamic_click = true
 early_click_settle = true
 stable_click_transition = true
 model_wait_cap_ms = 800

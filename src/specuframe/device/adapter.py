@@ -11,7 +11,7 @@ from ..candidates import Observation
 from ..observation.frame import Frame
 from ..common.actions import pixel_arguments
 from .launchers import display_prompt
-from .phone_device import PhoneTools
+from .phone_device import PhoneTools, default_connection_path
 
 
 class Android:
@@ -40,10 +40,11 @@ class Android:
             source = self.stack.enter_context(closing(FeedClient(os.dup(fd))))
             self.phone = AppTools(cfg)
         else:
-            root = Path(
-                os.getenv("SPECUFRAME_PHONE_DIR", Path.home() / ".local/share/specuframe/phone")
+            path = (
+                Path(cfg.phone_connection).expanduser()
+                if cfg.phone_connection
+                else default_connection_path()
             )
-            path = Path(cfg.phone_connection or root / "runtime/connection.json").expanduser()
             cfg = replace(
                 cfg,
                 phone_connection=str(path),

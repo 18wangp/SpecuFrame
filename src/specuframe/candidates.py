@@ -41,6 +41,7 @@ class Request:
     on_terminal: Callable[[str], Awaitable[None]] | None = field(
         default=None, repr=False, compare=False
     )
+    feedback: str = ""
 
 
 @dataclass(frozen=True)

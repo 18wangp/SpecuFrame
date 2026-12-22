@@ -102,6 +102,30 @@ SF-S1 和 SF-S2 对当前步使用相同的页面变化校验。每次仍需取�
 
 `trace.jsonl` 的 `validate` 事件中，`retry_after` 记录首次被拒的参照帧编号。`page_exemption` 的 `fresh_retry`、`repeated_action`、`after_non_device` 分别表示新帧重试、连续同类动作、跟在无手机操作的步骤之后。
 
+### 点击动作校验
+
+点击先检查局部像素和文字。动态区域校验（D）可以放行原本被拒的点击。OCR 页面结构检查只记录建议，实际采纳结果保持不变。
+
+#### 动态区域校验（D）
+
+`device.dynamic_click` 默认开启。局部像素稳定或原有文字匹配规则已经通过时，直接采用原结论。其余同一步点击可复用后续并行请求的中间帧，或上一次同位置候选被拒时的输入帧。两段变化都要集中在点击附近，动态网格交并比至少为 40%，点击点不能覆盖 OCR 文字。整个过程不额外取帧。
+
+该规则只使用上一步回执和页面等待完成后的竖屏视频观察，要求亮度图、时间戳及 OCR 齐全。长按、跨步候选、上次点击附近的重复点击沿用原规则。可在 `trace.jsonl` 的 `validate.click_rule` 查看 `dynamic_intermediate` 或 `dynamic_retry`。设为 `false` 可关闭新增判断。
+
+#### OCR 页面结构检查（仅记录）
+
+SF-S1 和 SF-S2 对已通过校验、位置靠近上一次点击的当前步点击，复用模型输入帧和校验参照帧。点击点没有匹配文字、页面主体变化至少 5%、原图至少有 8 条有效 OCR 文字且保留在原位的文字不足 20% 时，记录建议拒绝。原位要求文字经规范化后相同，中心坐标横向偏差小于 40、纵向偏差小于 25（坐标范围 0–1000）。关闭 D 仍会记录这项检查。
+
+`trace.jsonl` 的 `validate.ocr_layout` 包含帧编号、耗时、判断原因及 `would_reject`。值为 `true` 表示建议拒绝，`false` 表示不建议拒绝，`null` 表示证据不足。仅记录实际计算的指标，包括主体变化百分比和 OCR 数量、匹配数、原位保留百分比。未进入检查的候选没有该字段。用 `specuframe report` 查看 `ocr_layout` 汇总。
+
+### 重复操作反馈
+
+`[executor]` 下的 `repeat_feedback` 默认开启。最近两次采纳的动作如果是同位置附近的点击，或同方向且起点接近的滑动，框架会比较两次操作前的画面和当前观察。连续两次都缺少可见变化时，框架会在当前观察（截图及可用的 OCR）之后追加一条独立的 `user` 消息，向执行器提供操作反馈。列表回弹时，框架还会检查滑动区域内相同文字的位置。提示仅用于本次推理，不写入会话历史。执行器仍可按用户要求重复操作。
+
+同一位置连续点击后画面仍无明显变化时，提示会逐级加强。第 2 次后提示「请勿再次点击」，第 3 次后提示「请停止点击」，第 4 次后提示「必须停止点击」，第 5 次及以后提示「本步禁止再次点击」。每次请求只带最新一条提示，保留原有动作历史。只有采纳的动作计入次数，并行请求和重试不会增加计数。画面明显变化、改点其他位置或切换动作时重新计数。滑动沿用原有提示。
+
+反馈不额外取帧或调用模型。SF-S2 在上一动作的回执和页面等待完成前发出的请求不附加提示。可在 `trace.jsonl` 的 `request` 事件中查看 `repeat_feedback`，或将配置设为 `false` 做对照。
+
 ## 回放和比较
 
 按[快速开始](../README.zh-CN.md#快速开始)运行离线模拟后，可用 `python examples/scheduler_matrix.py` 检查不同实例数、预填充、历史压缩和调度方式的组合。
@@ -137,6 +161,26 @@ Both schedulers require a reference frame and matching dimensions. The following
 - `Back` and `swipe` skip page-change checks when repeating the same tool or immediately following `answer`, `interact` or `wait`. Swipe direction and region can change. Otherwise `Back` requires less than 40% change in the screen body. A swipe passes if either the body or gesture region changes by less than 40%.
 
 The `validate` event reports the original rejected frame ID in `retry_after` and the applied exception in `page_exemption`.
+
+### Click admission
+
+Local pixels and text provide the initial decision. The dynamic check (D) can admit a rejected click. The OCR layout check only logs a recommendation.
+
+#### Dynamic content (D)
+
+`device.dynamic_click` defaults to true. When local pixels and text cannot confirm a tap, the validator can reuse an intermediate observation from a parallel request or the input from a rejected nearby tap in the same step. Motion must stay localized in both intervals with at least 40% overlap of the moving grid cells. All three portrait video frames need timestamps, luminance and completed OCR with no text at the tap. The check never waits for another frame. It excludes long presses, late requests, repeated taps near the previous action and observations from before the previous action settled. Look for `dynamic_intermediate` or `dynamic_retry` in the `click_rule` field of the `validate` event.
+
+#### OCR layout (logging only)
+
+Both schedulers reuse the input and reference frames for current-step clicks that passed validation near the previous tap. The check flags a potential page switch when text at the tap does not match, at least 5% of the body changed, and fewer than 20% of at least eight original OCR labels remain in place. Normalized label centers must differ by less than 40 horizontally and 25 vertically on the 0–1000 scale. This runs independently of D.
+
+Look for `ocr_layout` in the `validate` event for frame IDs, timing, reason and computed metrics. A `would_reject` value of `null` indicates insufficient evidence. Other candidates omit this field. The `ocr_layout` section of `specuframe report` summarizes these observations.
+
+### Repeated actions
+
+With `executor.repeat_feedback` enabled (the default), the executor gets a short hint after two nearby clicks or two similar swipes with little visible progress. The check uses existing images and any available OCR. The hint is a separate `user` message immediately after the current observation. It applies to this request only and stays out of session history. It never blocks a gesture or adds a model call. SF-S2 skips hints while the previous action is pending or settling. Inspect `repeat_feedback` on each `request` event or set the option to `false` for a comparison.
+
+Click hints grow firmer after the third, fourth and fifth consecutive clicks without visible progress. Each request carries only the latest hint and keeps the action history intact. Only accepted clicks count. Parallel requests and retries do not increase the count. A visible change, a different target or another action resets the count. Swipe hints keep the same wording.
 
 ### Live deployments
 

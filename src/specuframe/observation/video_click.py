@@ -68,6 +68,15 @@ def luma(jpeg, encoded, size):
         return thumbnail(image)
 
 
+def planes(before, after):
+    # Video Y and JPEG luminance use different ranges. When one frame lacks
+    # a prepared plane, decode BOTH images so the thresholds still apply.
+    a, b = (frame.metrics.get("click_luma") for frame in (before, after))
+    if not (a and b):
+        a = b = None
+    return luma(before.image, a, before.size), luma(after.image, b, after.size)
+
+
 def _label(tree, x, y):
     for text, a, b, c, d in re.findall(r'V\d+ "(.*)" box=\[(\d+),(\d+),(\d+),(\d+)\]',
                                       (tree or {}).get("text", "")):

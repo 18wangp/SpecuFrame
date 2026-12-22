@@ -45,6 +45,25 @@ class WireTests(unittest.IsolatedAsyncioTestCase):
         self.obs = Observation(1, 0, self.frame)
         self.calls = []
 
+    async def test_repeat_feedback_is_a_separate_user_message_for_one_request(self):
+        def http(req):
+            self.calls.append(json.loads(req.content)["messages"])
+            call = dict(function=dict(name="click", arguments='{"point":[111,222]}'))
+            choice = dict(delta=dict(tool_calls=[call]), finish_reason="tool_calls")
+            return stream([dict(choices=[choice])])
+
+        q = Qwen(Settings(), self.s, transport=httpx.MockTransport(http))
+        self.addAsyncCleanup(q.close)
+        step = Step("s", 1, 1, self.s.history())
+        await q.predict(Request(1, 0, step, self.obs, feedback="hint"))
+        await q.predict(Request(2, 0, step, self.obs))
+        first, second = self.calls
+        self.assertEqual(first[-1], dict(role="user", content="hint"))
+        self.assertEqual(first[-2]["role"], "user")
+        self.assertIn("OCR for this step", first[-2]["content"][-1]["text"])
+        self.assertEqual(first[:-2], second[:-1])
+        self.assertEqual(first[-2]["content"][-1], second[-1]["content"][-1])
+
     async def test_native_stream_and_cache(self):
         def http(req):
             if req.url.path.endswith("/models"):

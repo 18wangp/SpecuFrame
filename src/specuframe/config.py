@@ -42,6 +42,7 @@ class ExecutorConfig:
     timeout: float = 180.0
     max_errors: int = 3
     reuse_cross_step: bool | None = None
+    repeat_feedback: bool = True
     repeat_delay_ms: InitVar[int | None] = None
     stagger_ms: InitVar[int | None] = None
 
@@ -119,6 +120,7 @@ class DeviceConfig:
     video_retry_window_ms: int = 1000
     early_click_settle: bool = True
     stable_click_transition: bool = True
+    dynamic_click: bool = True
     launcher_catalog: bool = True
     swipe_gesture: str = "f80"
     # Bridge capabilities of the Stage 2 video profile.
@@ -188,6 +190,8 @@ class Settings:
             raise ValueError("Invalid context or timing settings")
         if type(h.direct_api) is not bool:
             raise ValueError("helper.direct_api expects a boolean")
+        if type(e.repeat_feedback) is not bool:
+            raise ValueError("executor.repeat_feedback expects a boolean")
         if type(h.prefetch_wait_ms) is not int or h.prefetch_wait_ms < 0:
             raise ValueError("helper.prefetch_wait_ms expects a nonnegative integer")
         if h.enabled:

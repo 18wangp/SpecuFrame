@@ -102,6 +102,7 @@ class Trace:
         events["accept"] = [r for r in events["accept"] if identity(r) not in aborted]
         clicks = [cur["ms"] - prev["ms"] for prev, cur in pairs]
         times = distribution(clicks)
+        layouts = [r["ocr_layout"] for r in events["validate"] if r.get("ocr_layout")]
 
         def count(event, field):
             return dict(Counter(r[field] for r in events[event]))
@@ -115,6 +116,13 @@ class Trace:
             click_mean_ms=round(sum(clicks) / len(clicks), 2) if clicks else None,
             click_breakdown_ms=click_breakdown(pairs, events),
             click_settle_reasons=count("click_settle", "reason"),
+            ocr_layout=dict(
+                checked=len(layouts),
+                would_reject=sum(r["would_reject"] is True for r in layouts),
+                inconclusive=sum(r["would_reject"] is None for r in layouts),
+                reasons=dict(Counter(r["reason"] for r in layouts)),
+                duration_ms=distribution(r["duration_ms"] for r in layouts),
+            ),
             click_p50_ms=times["p50"],
             click_p95_ms=times["p95"],
             by_instance=count("request", "lane"),

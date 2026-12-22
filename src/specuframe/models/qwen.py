@@ -168,6 +168,8 @@ class Qwen:
         rows = messages(self.system, history)
         if request:
             rows.append(current(request))
+            if request.feedback:
+                rows.append(dict(role="user", content=request.feedback))
         elif rows[-1]["role"] == "tool":
             rows.pop()  # Receipt is not known yet.
         rows = self.images.messages(rows)

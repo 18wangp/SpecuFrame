@@ -1,18 +1,13 @@
 """Pure visual checks, with stricter evidence required for cross-step reuse."""
 
 import re
-from ..observation.video_click import luma, compare
+from time import monotonic
+from ..observation.video_click import planes, compare
 from ..observation.video_swipe import compare_page, compare_swipe
 from .page import page_exemption
-
-
-def planes(before, after):
-    # Video Y and JPEG luminance use different ranges. When one frame lacks
-    # a prepared plane, decode BOTH images so the thresholds still apply.
-    a, b = (frame.metrics.get("click_luma") for frame in (before, after))
-    if not (a and b):
-        a = b = None
-    return luma(before.image, a, before.size), luma(after.image, b, after.size)
+from .click_layout import assess_layout
+from .dynamic_click import ClickWindow
+from .repetition import RepeatFeedback
 
 
 def label(frame, point):
@@ -27,9 +22,11 @@ def label(frame, point):
 
 
 class Screen:
+    click_window = ClickWindow
+    feedback_tracker = RepeatFeedback
     page_exemption = staticmethod(page_exemption)
 
-    def validate(self, check):
+    def validate(self, check, *, clicks=None, diagnostics=None):
         before, after = check.request.observation.data, check.latest.data
         if before.size != after.size:
             return False
@@ -41,7 +38,19 @@ class Screen:
         if kind in {"click", "long_press"}:
             previous = check.previous_action or {}
             point = previous.get("coordinate") if previous.get("action") == "click" else None
-            return compare(old, new, action["coordinate"], before.tree, after.tree, point)["accept"]
+            result = compare(old, new, action["coordinate"], before.tree, after.tree, point)
+            if kind == "click" and check.request.step is check.current:
+                if diagnostics is not None and result["within_center"] and result["accept"]:
+                    started = monotonic()
+                    audit = assess_layout(before, after, old, new, result["text"])
+                    diagnostics["ocr_layout"] = dict(
+                        **audit, input_frame=check.request.observation.frame_id,
+                        reference_frame=check.latest.frame_id,
+                        duration_ms=round((monotonic() - started) * 1000, 4),
+                    )
+                if clicks is not None:
+                    return clicks.validate(check, result, old, new)
+            return result["accept"]
         if kind == "swipe":
             return compare_swipe(old, new, action["coordinate"], action["coordinate2"])["accept"]
         if kind in {"answer", "interact", "finish"}:

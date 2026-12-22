@@ -3,6 +3,8 @@
 execution = "SF-S2"
 # 所有实例共用的最小请求发起间隔，同一条用户指令内跨步计时。
 request_interval_ms = 100
+# 上一步回执及页面等待完成后，才为新请求生成重复操作提示。
+repeat_feedback = true
 # true 允许复核上一步迟到的候选。false 直接丢弃其结果，仍持续推理。
 reuse_cross_step = true
 prefill = "off"
@@ -16,3 +18,6 @@ max_parallel_reviews = 2
 direct_api = true
 prefetch_images = true
 prefetch_wait_ms = 300
+[device]
+# 仅用于上一步回执和页面等待结束后的同一步点击。
+dynamic_click = true

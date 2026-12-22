@@ -2,6 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass, replace
+from functools import partial
 from time import monotonic
 from .pool import RequestClock
 from ..candidates import Request, Check, LatePolicy, reject_reason
@@ -34,6 +35,12 @@ class Scheduler:
         self.seq = 0
         self.current = None
         self.previous = None
+        factory = getattr(validator, "feedback_tracker", None)
+        self.feedback = factory() if self.e.repeat_feedback and factory else None
+        self.click_factory = getattr(validator, "click_window", None)
+        self.dynamic_click = cfg.device.dynamic_click
+        self.clicks = None
+        self.settling = False
         self.continuous = self.e.execution == "SF-S2"
         self.late_policy = LatePolicy.REVALIDATE if self.e.reuse_cross_step else LatePolicy.DISCARD
         self.producer = None
@@ -112,6 +119,8 @@ class Scheduler:
             wait_start = monotonic()
             pool_wait = (wait_start - pool_start) * 1000
             pool_start = None
+            # A speculative observation can predate the previous gesture's receipt.
+            settled = not self.settling
             obs = first if first is not None else await self.device.observe(step.step_id - 1)
             if deadline and monotonic() >= deadline and not sync:
                 round_id += 1
@@ -126,7 +135,12 @@ class Scheduler:
                 self.on_first(step, obs)
             initial = False
             self.seq += 1
-            request = Request(self.seq, lane, step, obs)
+            hint = ""
+            if self.feedback and settled:
+                hint = self.feedback.hint(obs.data)
+            request = Request(self.seq, lane, step, obs, feedback=hint)
+            if self.clicks and settled:
+                self.clicks.observe(request)
             self.trace(
                 "request",
                 pool_wait_ms=pool_wait,
@@ -134,6 +148,7 @@ class Scheduler:
                 request=self.seq,
                 lane=lane,
                 frame=obs.frame_id,
+                repeat_feedback=hint or None,
                 epoch=step.epoch,
                 round_id=round_id,
                 instruction=step.instruction_id,
@@ -178,13 +193,17 @@ class Scheduler:
                 latest = None
             reference_done = monotonic()
             check = Check(request, action, step, latest, self.previous, retry_after)
+            validate = self.validator.validate
+            diagnostics = {}
+            if self.click_factory and request.step is step and action["action"] == "click":
+                validate = partial(validate, clicks=self.clicks, diagnostics=diagnostics)
             reason = (
                 "no_reference"
                 if latest is None
                 else reject_reason(
                     check,
                     self.late_policy,
-                    self.validator.validate,
+                    validate,
                     self.validator.allow_reuse,
                 )
             )
@@ -196,12 +215,14 @@ class Scheduler:
                 request=request.request_id,
                 late=check.late,
                 kind=action["action"],
+                click_rule=self.clicks.rule if self.clicks else None,
                 streaming=bool(proposal),
                 retry_after=retry_after.frame_id if retry_after else None,
                 page_exemption=exemption(check) if reason is None and exemption else None,
                 reference_ms=(reference_done - before_check) * 1000,
                 compare_ms=(validated - reference_done) * 1000,
                 duration_ms=(validated - before_check) * 1000,
+                **diagnostics,
             )
         return check, reason
 
@@ -239,6 +260,8 @@ class Scheduler:
         """Keep the worker tasks alive across decisions in continuous mode."""
         self.resume.clear()
         self.current = step
+        self.clicks = self.click_factory() if self.dynamic_click and self.click_factory else None
+        self.settling = gate is not None
         sync = self.ctx.sync
         pending = set(self.ctx.active) if sync else set()
         if not self.continuous:
@@ -253,6 +276,7 @@ class Scheduler:
             # interrupt even a model that has not returned a single token yet.
             if gate is not None:
                 await gate
+                self.settling = False
             self.ctx.sync = False
             while not winner or pending:
                 if self.producer.done():
@@ -265,6 +289,8 @@ class Scheduler:
                 same = request.step is step
                 if same and sync:
                     pending.discard(request.instance)
+                if self.clicks:
+                    self.clicks.rule = None
                 proposal = action if isinstance(action, _Terminal) else None
                 if proposal:
                     action = {"action": proposal.name}
@@ -285,6 +311,8 @@ class Scheduler:
                 if action is None:
                     self.resume.set()
                     if same:
+                        if self.clicks:
+                            self.clicks.rejected = None
                         rejected_kind = retry_after = None
                         errors += 1
                         if sync or errors >= self.e.max_errors:
@@ -293,6 +321,8 @@ class Scheduler:
                 retry = retry_after if same and action["action"] == rejected_kind else None
                 check, reason = await self._validate(step, request, action, arrival, proposal, retry)
                 if same:
+                    if self.clicks and self.clicks.rule != "changed":
+                        self.clicks.rejected = None
                     retry_after = rejected_reference(check, reason) if check else None
                     rejected_kind = action["action"] if retry_after else None
                 if reason is None:
@@ -343,12 +373,20 @@ class Scheduler:
                 if retries >= 64:
                     raise RuntimeError("No admissible action in 64 attempts")
             self.previous = winner[0].action
+            if self.feedback:
+                self.feedback.record(winner[0])
             return winner
         finally:
             self.current = None
+            self.clicks = None
             await self._stop_producer()
             if not self.continuous:
                 await self.cancel_workers()
+
+    def reset_previous(self):
+        self.previous = None
+        if self.feedback:
+            self.feedback.clear()
 
     async def cancel_workers(self, *, keep=None):
         cancelled = {i: t for i, t in self.active.items() if t is not keep}

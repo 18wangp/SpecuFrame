@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 import json
 import logging
+import os
 import re
 from pathlib import Path
 import socket
@@ -19,6 +20,15 @@ from .launchers import LauncherCatalog, adb_catalog
 from .packages import NAME_PACKAGE_DICT, PACKAGES_NAME_DICT, normalize_package_name
 from ..common.images import screenshot_size
 from .node_timing import summarize_node_timing
+
+
+def default_connection_path() -> Path:
+    root = os.getenv("SPECUFRAME_PHONE_DIR", Path.home() / ".local/share/specuframe/phone")
+    return (Path(root) / "runtime/connection.json").expanduser()
+
+
+# Older experiment launchers import this path before opening the device.
+DEFAULT_CONNECTION = default_connection_path()
 
 
 class PhoneActionError(RuntimeError):
