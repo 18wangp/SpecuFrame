@@ -253,6 +253,43 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([r["step"] for r in launches], [1, 2])
         self.assertGreaterEqual(launches[1]["ms"] - launches[0]["ms"], 49)
 
+    async def test_sf_s2_session_clock_survives_interruption_and_follow_up(self):
+        self.cfg = replace(self.cfg, executor=ExecutorConfig(
+            execution="SF-S2", prefill="off", request_interval_ms=80
+        ))
+        rt = self.runtime([])
+        started = asyncio.Event()
+        cancelled = asyncio.Event()
+        histories = []
+
+        async def predict(request):
+            histories.append(request.step.history)
+            if request.step.instruction_id == 1:
+                started.set()
+                try:
+                    await asyncio.Future()
+                finally:
+                    cancelled.set()
+            return ANSWER, {}
+
+        self.model.predict = predict
+        async with asyncio.timeout(2):
+            old = rt.start("first")
+            await started.wait()
+            new = rt.start("second")
+            await cancelled.wait()
+            await new
+            await rt.start("follow up")
+        self.assertTrue(old.cancelled())
+        self.assertEqual(self.device.actions, [])
+        launches = [r for r in self.session.trace.rows if r["event"] == "request"]
+        self.assertEqual([r["instruction"] for r in launches], [1, 2, 3])
+        self.assertEqual([r["request"] for r in launches], [1, 2, 3])
+        for a, b in zip(launches, launches[1:]):
+            self.assertGreaterEqual(b["ms"] - a["ms"], 79)
+        self.assertEqual([x["text"] for x in histories[-1] if x["kind"] == "user"],
+                         ["first", "second", "follow up"])
+
     async def test_global_interval_covers_retries_and_busy_replicas(self):
         for mode in ("SF-S1", "SF-S2"):
             with self.subTest(mode=mode):
@@ -562,6 +599,78 @@ class TestRuntime(unittest.IsolatedAsyncioTestCase):
         release.set()
         await job
         self.assertEqual(self.device.actions, [CLICK, OTHER])
+
+    async def test_receipt_cutoff_uses_launch_even_when_result_arrives_after_settle(self):
+        for reuse in (False, True):
+            with self.subTest(reuse=reuse):
+                cfg = Settings(executor=ExecutorConfig(
+                    execution="SF-S2", instances=1, prefill="off",
+                    request_interval_ms=1, reuse_cross_step=reuse,
+                ))
+                model, device = Model(cfg, []), Device()
+                self.session.user("test")
+                ctx = Context(cfg, model, self.session)
+                ctx.sync = True
+                sch = Scheduler(cfg, model, ctx, device, device)
+                receipt = asyncio.get_running_loop().create_future()
+                settled = asyncio.Event()
+                validated = []
+                device.validate = lambda check: validated.append(check.action) or True
+
+                async def predict(req):
+                    model.requests.append(req)
+                    if len(model.requests) == 1:
+                        receipt.set_result(dict(state="completed"))
+                        await settled.wait()
+                        return OTHER, {}
+                    return CLICK, {}
+
+                async def gate():
+                    await receipt
+                    settled.set()
+
+                model.predict = predict
+                try:
+                    async with asyncio.timeout(1):
+                        winner, _ = await sch.decide(Step("s", 1, 2, ()), None, gate(), receipt=receipt)
+                finally:
+                    await sch.cancel_workers()
+                self.assertEqual(winner.action, OTHER if reuse else CLICK)
+                self.assertEqual(validated, [winner.action])
+                self.assertEqual([r.before_receipt for r in model.requests],
+                                 [False] if reuse else [True, False])
+
+    async def test_early_terminal_and_error_release_lane_before_receipt(self):
+        self.cfg = replace(self.cfg, executor=ExecutorConfig(
+            execution="SF-S2", instances=1, prefill="off", request_interval_ms=1, max_errors=1
+        ))
+        rt = self.runtime([], Helper())
+        release = asyncio.Event()
+        early = []
+
+        async def execute(check, current):
+            await release.wait()
+            return dict(state="completed", dispatch_started=True)
+
+        async def predict(req):
+            if req.step.step_id == 1:
+                return CLICK, {}
+            if req.before_receipt:
+                early.append(req.request_id)
+                if len(early) == 1:
+                    await req.on_terminal("interact")
+                release.set()
+                raise ValueError("discard before counting prediction errors")
+            return ANSWER, {}
+
+        self.device.execute = execute
+        self.model.predict = predict
+        await asyncio.wait_for(rt.start("test"), 1)
+        rows = self.session.trace.rows
+        self.assertGreaterEqual(len(early), 2)
+        self.assertEqual([r["request"] for r in rows if r.get("reason") == "before_receipt"], early)
+        self.assertEqual([r["kind"] for r in rows if r["event"] == "review_start"], ["answer"])
+        self.assertFalse(any(r["event"] == "validate" and r["request"] in early for r in rows))
 
     def continuous_runtime(self, actions=(), helper=None):
         self.cfg = replace(

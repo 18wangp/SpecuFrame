@@ -342,6 +342,7 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
             device = Device()
             second_sent = asyncio.Event()
             release = asyncio.Event()
+            settled = asyncio.Event()
 
             async def observe(confirmed):
                 return Observation(1, confirmed, frame())
@@ -352,8 +353,12 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
                     await release.wait()
                 return dict(state="completed", dispatch_started=True)
 
-            device.observe, device.execute = observe, execute
-            model = Model(cfg, [CLICK, CLICK, dict(action="answer", text="done")])
+            async def settle(check):
+                if check.current.step_id == 2:
+                    await settled.wait()
+
+            device.observe, device.execute, device.settle = observe, execute, settle
+            model = Model(cfg, [CLICK, CLICK, CLICK, DONE])
             runtime = Runtime(cfg, session, device, model, Screen())
             try:
                 async with asyncio.timeout(2):
@@ -364,7 +369,18 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
                     self.assertFalse(any(r.feedback for r in model.requests))
                     self.assertFalse(any(r.repeat_count or r.omitted_steps for r in model.requests))
                     release.set()
+                    while len(eligible := [r for r in model.requests
+                                           if r.step.step_id == 3 and not r.before_receipt]) < 2:
+                        await asyncio.sleep(.001)
+                    self.assertEqual([r.repeat_count for r in eligible[:2]], [2, 2])
+                    self.assertTrue(all(r.feedback for r in eligible))
+                    self.assertEqual(len(session.steps), 2)
+                    settled.set()
                     await job
+                    attempts = [r for r in session.trace.rows if "repeat_attempt" in r]
+                    self.assertEqual([r["repeat_attempt"] for r in attempts], [1, 2])
+                    self.assertEqual([r["request"] for r in attempts],
+                                     [r.request_id for r in eligible[:2]])
             finally:
                 release.set()
                 await runtime.close()

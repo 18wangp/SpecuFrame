@@ -211,11 +211,41 @@ class CycleTests(unittest.TestCase):
 
 @unittest.skipUnless(Image, "requires Pillow")
 class CycleSchedulerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_receipt_during_observation_enables_cycle_hint_before_settle(self):
+        cfg = Settings(executor=ExecutorConfig(execution="SF-S2", instances=1, prefill="off"))
+        home, away = solid(1, 0), solid(2, 255)
+        receipt = asyncio.get_running_loop().create_future()
+        settled = asyncio.Event()
+        ctx = SimpleNamespace(trace=Trace(), active={0}, prefills={}, sync=False)
+        device, model = Device(), Model(cfg, [])
+
+        async def observe(confirmed):
+            receipt.set_result(dict(state="completed"))
+            return home
+
+        async def reference(request, confirmed):
+            return home
+
+        async def predict(req):
+            model.requests.append(req)
+            settled.set()
+            return MORE, {}
+
+        device.observe, device.reference, model.predict = observe, reference, predict
+        sch = Scheduler(cfg, model, ctx, device, Screen())
+        self.addAsyncCleanup(sch.cancel_workers)
+        for n, (action, frame) in enumerate([(MORE, home), (BACK, away)] * 2, 1):
+            sch.cycles.record(candidate(n, action, frame, frame))
+        async with asyncio.timeout(1):
+            check, _ = await sch.decide(Step("s", 1, 5, ()), None, settled.wait(), receipt=receipt)
+        self.assertFalse(check.request.before_receipt)
+        self.assertIn("同一组操作已完成 2 轮", model.requests[0].feedback)
+
     async def test_hint_is_optional_and_does_not_block_a_repeat_or_edit_history(self):
         home, away = solid(1, 0), solid(2, 255)
-        for mode, enabled in product(("SF-S1", "SF-S2"), (True, False)):
+        for mode, enabled, recovery in product(("SF-S1", "SF-S2"), (True, False), (True, False)):
             cfg = Settings(executor=ExecutorConfig(execution=mode, repeat_feedback=enabled,
-                                                   repeat_recovery=True))
+                                                   repeat_recovery=recovery))
             trace = Trace()
             ctx = SimpleNamespace(trace=trace, active={0}, prefills={}, sync=False)
             device, model = Device(), Model(cfg, [MORE, BACK] * 3)

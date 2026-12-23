@@ -31,7 +31,7 @@ class ExecutorConfig:
     endpoints: tuple[str, ...] = ("http://127.0.0.1:8000/v1", "http://127.0.0.1:8001/v1")
     model: str = "qwen4-35b-a3b"
     api_key_env: str = "MOBILE_AGENT_API_KEY"
-    # Global minimum between launches, per step in SF-S1 and per instruction in SF-S2.
+    # Global minimum between launches, per step in SF-S1 and per live session in SF-S2.
     request_interval_ms: int | None = None
     # SF-S1 frees scarce replicas on acceptance. SF-S2 keeps a continuous
     # stream when there are enough replicas to overlap consecutive steps.
@@ -65,8 +65,7 @@ class ExecutorConfig:
                 raise ValueError("Specify only one of reuse_cross_step and late_policy")
             reuse = late_policy == "revalidate"
         if reuse is None and mode == "SF-S2":
-            # Old continuous configurations discarded late results by default.
-            reuse = self.execution != "continuous"
+            reuse = False
         if reuse and mode != "SF-S2":
             raise ValueError("Cross-step reuse requires SF-S2")
         object.__setattr__(self, "execution", mode)

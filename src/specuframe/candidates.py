@@ -43,9 +43,10 @@ class Request:
         default=None, repr=False, compare=False
     )
     feedback: str = ""
-    # Only settled requests can carry evidence of a stalled sequence.
     repeat_count: int = 0
     omitted_steps: int = 0
+    # Fixed at launch. A later receipt cannot make this prediction eligible.
+    before_receipt: bool = False
 
 
 @dataclass(frozen=True)
@@ -101,6 +102,8 @@ def reject_reason(
     """
     origin = check.request.step
     current = check.current
+    if check.request.before_receipt:
+        return "before_receipt"
     if (origin.session_id, origin.instruction_id, origin.epoch) != (
         current.session_id,
         current.instruction_id,

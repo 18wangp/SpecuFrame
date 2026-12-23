@@ -1,4 +1,4 @@
-"""A single launch clock per active user instruction."""
+"""Standalone scheduling example for one instruction. Runtime owns the live session clock."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -62,16 +62,13 @@ class ContinuousScheduler:
         results = asyncio.Queue(maxsize=self.instances)
         clock = RequestClock(self.request_interval_ms)
         launch = asyncio.Lock()
-        request_id = 0
 
         async def infer(lane: int):
-            nonlocal request_id
             while True:
                 # The lock protects only launch timing and sampling. Inference overlaps.
                 async with launch:
                     await clock.wait()
-                    request_id += 1
-                    request = Request(request_id, lane, current, observe())
+                    request = Request(clock.sequence + 1, lane, current, observe())
                     clock.launched()
                 action = await predict(request)
                 # A queued result cannot become a late arrival in the next step.

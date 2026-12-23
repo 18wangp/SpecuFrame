@@ -1,14 +1,14 @@
 [executor]
 # SF-S2 适合模型实例充足的部署。普通动作采纳后保留在途推理。
 execution = "SF-S2"
-# 所有实例共用的最小请求发起间隔，同一条用户指令内跨步计时。
+# 所有实例共用的最小请求发起间隔，同一会话内跨步骤、跨用户指令计时。
 request_interval_ms = 100
-# 上一步回执及页面等待完成后，才为新请求生成重复操作提示。
+# 关闭跨步采纳时，从上一动作成功回执后的首个请求开始提供重复和循环提醒。
 repeat_feedback = true
-# 可选的重复操作纠错，仅用于上一动作已稳定后的同一步请求。
-repeat_recovery = false
-# true 允许复核上一步迟到的候选。false 直接丢弃其结果，仍持续推理。
-reuse_cross_step = true
+# 通过常规校验后，拒绝本步首个无进展的重复候选，第二个允许执行。
+repeat_recovery = true
+# false 丢弃跨步结果和回执前发起的请求结果。true 允许复核上一步迟到的点击。
+reuse_cross_step = false
 prefill = "off"
 [context]
 # 统一切换历史。false 保持连续推理，true 等每个实例完成一次新历史推理再下发。
@@ -21,7 +21,7 @@ direct_api = true
 prefetch_images = true
 prefetch_wait_ms = 300
 [device]
-# 仅用于上一步回执和页面等待结束后的同一步点击。
+# 仅使用当前步符合条件的候选观察。
 dynamic_click = true
 # 同一步跨实例连续两次拒绝后，第三次同位置点击或长按可用重试规则通过校验。
 click_retry = true

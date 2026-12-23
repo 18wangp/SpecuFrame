@@ -13,6 +13,10 @@ from ..validation.page import PageRetries
 _REPEAT_LIMIT = 2
 
 
+class _DiscardTerminal(asyncio.CancelledError):
+    """Close an ineligible stream at its tool name without waiting for admission."""
+
+
 @dataclass
 class _Terminal:
     """Only the admission loop can release this worker to consume its body."""
@@ -24,7 +28,7 @@ class _Terminal:
 
 
 class Scheduler:
-    def __init__(self, cfg, model, context, device, validator):
+    def __init__(self, cfg, model, context, device, validator, *, clock=None):
         self.e = cfg.executor
         self.model, self.ctx, self.device = model, context, device
         self.validator = validator
@@ -35,8 +39,7 @@ class Scheduler:
         self.on_first = None
         self.on_review = None
         self.window = cfg.device.video_retry_window_ms / 1000
-        self.clock = RequestClock(self.e.request_interval_ms)
-        self.seq = 0
+        self.clock = clock if clock is not None else RequestClock(self.e.request_interval_ms)
         self.current = None
         self.previous = None
         factory = getattr(validator, "feedback_tracker", None)
@@ -61,6 +64,14 @@ class Scheduler:
         self.producer = None
         self.changed = asyncio.Event()
 
+    def _discard_reason(self, request, streaming=False):
+        if request.before_receipt:
+            return "before_receipt"
+        if (self.continuous and self.late_policy == LatePolicy.DISCARD
+                and request.step is not self.current):
+            return "stale_terminal" if streaming else "discarded"
+        return None
+
     async def _infer(self, request, model_step):
         i = request.instance
         terminal = None
@@ -70,10 +81,13 @@ class Scheduler:
             nonlocal terminal
             if terminal is not None or name not in ("answer", "interact"):
                 raise ValueError("Invalid terminal announcement")
-            proposal = _Terminal(name, asyncio.current_task(), asyncio.Event())
             self.trace(
                 "terminal_name", request=request.request_id, step=request.step.step_id, kind=name
             )
+            reason = self._discard_reason(request, streaming=True)
+            if reason:
+                raise _DiscardTerminal(reason)
+            proposal = _Terminal(name, asyncio.current_task(), asyncio.Event())
             stats = {"name_ms": (monotonic() - started) * 1000}
             await self.results.put((request, proposal, stats, self.current))
             terminal = proposal
@@ -92,6 +106,11 @@ class Scheduler:
                     ):
                         raise ValueError("Invalid terminal body")
             result = (action, stats)
+        except _DiscardTerminal as exc:
+            self._result(request, self.current or request.step,
+                         dict(name_only=True, name_ms=(monotonic() - started) * 1000))
+            self.trace("reject", request=request.request_id, reason=str(exc))
+            return
         except asyncio.CancelledError:
             if not (terminal and terminal.delegated):
                 self.trace("cancel", request=request.request_id, lane=i)
@@ -101,6 +120,13 @@ class Scheduler:
         # The announcement already owns this request's queue position.
         if terminal:
             return result
+        reason = self._discard_reason(request)
+        if reason:
+            # Never enter the queue, even on model error. Keep the replica free
+            # while admission waits for the device and the page to settle.
+            self._result(request, self.current or request.step, result[1])
+            self.trace("reject", request=request.request_id, reason=reason)
+            return
         await self.results.put((request, *result, self.current))
 
     def _choose(self, eligible, step):
@@ -113,8 +139,8 @@ class Scheduler:
             eligible, self.active, self.ctx.prefills, lambda i: score(i, step.history)
         )
 
-    def _prediction_view(self, step, obs, settled):
-        if not self.feedback or not settled:
+    def _prediction_view(self, step, obs, eligible):
+        if not self.feedback or not eligible:
             return step, "", 0
         if not self.e.repeat_recovery:
             return step, self.feedback.hint(obs.data), 0
@@ -122,7 +148,7 @@ class Scheduler:
         hint = self.feedback.describe(count) if self.e.repeat_feedback else ""
         return step, hint, count
 
-    async def _produce(self, step, first, sync):
+    async def _produce(self, step, first, sync, receipt=None):
         initial = True
         deadline = None
         round_id = 1
@@ -145,8 +171,7 @@ class Scheduler:
             wait_start = monotonic()
             pool_wait = (wait_start - pool_start) * 1000
             pool_start = None
-            # A speculative observation can predate the previous gesture's receipt.
-            settled = not self.settling
+            eligible_for_checks = not self.settling
             obs = first if first is not None else await self.device.observe(step.step_id - 1)
             if deadline and monotonic() >= deadline and not sync:
                 round_id += 1
@@ -157,27 +182,39 @@ class Scheduler:
             first = None
             if self.current is not step:
                 return
-            if initial and self.on_first:
-                self.on_first(step, obs)
-            initial = False
-            self.seq += 1
-            model_step, hint, count = self._prediction_view(step, obs, settled)
+            # Sample after observation, at launch. The separate gate still
+            # delays validation until the page wait has finished.
+            before_receipt = False
+            if receipt is not None:
+                eligible_for_checks = (
+                    receipt.done() and not receipt.cancelled() and receipt.exception() is None
+                    and receipt.result().get("state") == "completed"
+                )
+                before_receipt = not eligible_for_checks
+            if initial and not before_receipt:
+                if self.on_first:
+                    self.on_first(step, obs)
+                initial = False
+            model_step, hint, count = self._prediction_view(step, obs, eligible_for_checks)
             cycle_hint = ""
-            if settled and self.e.repeat_feedback and self.cycles and not hint:
+            if eligible_for_checks and self.e.repeat_feedback and self.cycles and not hint:
                 cycle_hint = self.cycles.hint(obs.data)
             request = Request(
-                self.seq, lane, step, obs, feedback=hint or cycle_hint, repeat_count=count,
+                self.clock.sequence + 1, lane, step, obs,
+                feedback=hint or cycle_hint, repeat_count=count,
                 omitted_steps=len(step.history) - len(model_step.history),
+                before_receipt=before_receipt,
             )
-            if self.clicks and settled:
+            if self.clicks and eligible_for_checks:
                 self.clicks.observe(request)
             self.trace(
                 "request",
                 pool_wait_ms=pool_wait,
                 step=step.step_id,
-                request=self.seq,
+                request=request.request_id,
                 lane=lane,
                 frame=obs.frame_id,
+                before_receipt=before_receipt,
                 repeat_feedback=hint or None,
                 cycle_feedback=cycle_hint or None,
                 repeat_count=count,
@@ -192,7 +229,7 @@ class Scheduler:
             self.clock.launched()
             self.active[lane] = asyncio.create_task(self._infer(request, model_step))
             self.active[lane].add_done_callback(lambda _: self.changed.set())
-            if sync:
+            if sync and not before_receipt:
                 unsent.remove(lane)
                 if not unsent:
                     return
@@ -222,7 +259,7 @@ class Scheduler:
         if result is not None:
             diagnostics["load_after_wait"] = result
             if result["expanded"]:
-                self.load_cutoff = self.seq, check.latest.frame_id
+                self.load_cutoff = self.clock.sequence, check.latest.frame_id
                 return "loaded_after_wait"
         return None
 
@@ -319,7 +356,7 @@ class Scheduler:
             abort(stats["error"])
         return action, stats
 
-    async def decide(self, step, first, gate=None):
+    async def decide(self, step, first, gate=None, *, receipt=None):
         """Keep the worker tasks alive across decisions in continuous mode."""
         self.resume.clear()
         self.current = step
@@ -331,7 +368,9 @@ class Scheduler:
         pending = set(self.ctx.active) if sync else set()
         if not self.continuous:
             self.clock.reset()
-        self.producer = asyncio.create_task(self._produce(step, first, sync))
+        if not self.continuous or self.late_policy != LatePolicy.DISCARD:
+            receipt = None
+        self.producer = asyncio.create_task(self._produce(step, first, sync, receipt))
         winner = None
         errors = 0
         retries = 0
@@ -361,6 +400,14 @@ class Scheduler:
                     action = {"action": proposal.name}
                 else:
                     self._result(request, step, stats)
+                # A queued peer may have finished before the previous winner.
+                # It must not consume this step's validation or retry budget.
+                reason = self._discard_reason(request, streaming=bool(proposal))
+                if reason:
+                    if proposal:
+                        proposal.worker.cancel()
+                    self.trace("reject", request=request.request_id, reason=reason)
+                    continue
                 if winner:
                     # Only a synchronized batch can have outstanding peers here.
                     # Finish its work without starting another admission.

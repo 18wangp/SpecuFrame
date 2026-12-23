@@ -75,7 +75,7 @@ Our local deployment uses two independent `qwen4-35b-a3b` replicas to limit the 
 
 #### SF-S2 for ample concurrency
 
-SF-S2 uses one launch schedule for the entire user instruction. After the runtime accepts a device action, outstanding requests keep running and the next launch still respects the interval from the previous launch.
+SF-S2 shares one launch clock across steps and user instructions in a live session. After an ordinary action wins, outstanding requests keep running. By default the scheduler discards their late results. A new instruction cancels previous predictions and retains committed history. The executor stays idle between instructions.
 
 The diagram shows four replicas sharing a global launch interval Δt. Each prediction takes d = 4Δt. The first four requests start at 0, Δt, 2Δt, and 3Δt. From time d onward, a candidate arrives every Δt and a ready replica can immediately start another request.
 
@@ -113,10 +113,10 @@ Live operation can send instructions, screenshots and extracted text to model pr
 
 | Setting | [SF-S1](configs/sf-s1.toml) | [SF-S2](configs/sf-s2.toml) |
 | --- | --- | --- |
-| `executor.request_interval_ms` | 100 ms across all replicas, reset each step | 100 ms across all replicas, carried across steps |
+| `executor.request_interval_ms` | 100 ms across all replicas, reset each step | 100 ms across all replicas in a live session |
 | `executor.prefill` | Warm other replicas | Off |
 | `device.swipe_gesture` | `"f80"` | `"f80"` |
-| `executor.reuse_cross_step` | Off | Recheck eligible clicks from one step back |
+| `executor.reuse_cross_step` | Off | Off by default, optional revalidation of previous-step clicks |
 | History compaction | Rotate groups | Switch history without waiting for all replicas |
 | Helper review interval / parallel limit | 4 steps / 1 | 2 steps / 2 |
 

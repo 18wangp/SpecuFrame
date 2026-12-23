@@ -19,13 +19,15 @@ Helper 默认从 `DEEPSEEK_API_KEY` 读取凭据，通过 Messages 和 Files 接
 
 ## 选择执行器路径
 
-默认 [SF-S1](../configs/sf-s1.toml) 适合模型实例有限时按步调度。[SF-S2](../configs/sf-s2.toml) 适合有充足模型实例维持连续发起节奏的场景。在同一份配置的 `[executor]` 段中选择路径。以下示例开启 SF-S2 并复核跨步结果。
+默认 [SF-S1](../configs/sf-s1.toml) 适合模型实例有限时按步调度。[SF-S2](../configs/sf-s2.toml) 适合有充足模型实例维持连续发起节奏的场景。在同一份配置的 `[executor]` 段中选择路径。以下示例使用 SF-S2，丢弃跨步结果并开启重复操作和循环提醒。
 
 ```toml
 [executor]
 execution = "SF-S2"
 request_interval_ms = 100
-reuse_cross_step = true
+reuse_cross_step = false
+repeat_feedback = true
+repeat_recovery = true
 prefill = "off"
 
 [context]
@@ -36,7 +38,7 @@ wait_for_sync = false
 `request_interval_ms` 控制所有执行器实例相邻两次推理请求发起的最小间隔，默认 100 ms，设为 0 可关闭限速。首次请求、后续请求和重试共用同一时钟。间隔到达后，调度器选择就绪实例，再读取最新观察。若实例都在忙，就等其中一个就绪。下一次间隔从实际发起时刻算起，模型返回后没有额外等待。Helper 请求和历史预填充不占用这个间隔。
 
 - SF-S1 每一步重新计时。采纳动作后取消本步其余请求。完成动作回执和页面等待后，新一步的首个就绪实例可以立即发起请求。
-- SF-S2 每条用户指令重新计时。采纳普通动作后继续保留在途请求和全局计时。
+- SF-S2 在同一运行中的会话内跨步骤和用户指令计时。普通动作采纳后保留在途推理。新指令立即中断旧推理，重置候选队列和动作提醒，沿用会话历史和发起时钟。若距上次发起已超过间隔，就绪实例可立即推理。空闲期间不发请求。
 - 从同一会话的第二条用户指令起，Qwen 执行器在该指令第一步的每个候选请求末尾，用单独的 user 消息复述「用户最新指令：原文」。该提示不写入历史，也不进入预填充、Helper 或后续步骤。
 
 旧配置中的 `stagger_ms` 按全局最小间隔读取，`repeat_delay_ms` 已停用。建议迁移到单个 `request_interval_ms` 参数。
@@ -45,7 +47,13 @@ wait_for_sync = false
 
 `context.wait_for_sync` 控制统一切换历史后是否等待全组完成推理。SF-S2 默认关闭，实例再次就绪时取用最新画面，首个通过校验的结果即可下发。开启后，压缩步须等每个实例都完成一次使用新历史的推理。分组换班流程保持原样。
 
-将 `reuse_cross_step` 改为 `false` 即可丢弃跨步结果，旧请求仍运行至返回。切回 SF-S1 默认配置时使用 [sf-s1.toml](../configs/sf-s1.toml)。两条路径默认都检查点击后的画面稳定性。SF-S1 在下一步首发前等待，SF-S2 在下一步候选复核前等待。
+SF-S2 默认关闭跨步采纳。推理持续进行，候选资格按请求发起时刻确定。
+
+- 上一步的迟到结果和本步在成功回执前发起的请求都不能采纳。后者在日志中标记为 `before_receipt`，即使回执后才返回，也不进入动作校验、重复计数或结束与求助审查。
+- 成功回执后发起的请求可以立即获得重复和循环提醒，并为动态点击校验提供观察。页面等待结束后，调度器按 SF-S1 的规则校验候选。回执只表示动作执行完成，页面仍可能变化。
+- 设置 `reuse_cross_step = true` 可复核上一步符合条件的点击，并保留原有的推测执行逻辑。该模式下重复与循环提醒、动态点击观察和重复纠错仍从页面等待结束后开始。
+
+切回 SF-S1 默认配置时使用 [sf-s1.toml](../configs/sf-s1.toml)。两条路径默认都检查点击后的画面稳定性。SF-S1 在下一步首发前等待，SF-S2 在下一步候选复核前等待。
 
 ## ADB 与设备桥
 
@@ -116,7 +124,7 @@ SF-S1 和 SF-S2 对当前步使用相同的页面变化校验。每次仍需取�
 
 `device.dynamic_click` 默认开启。局部像素稳定或原有文字匹配规则已经通过时，直接采用原结论。其余同一步点击可复用后续并行请求的中间帧，或上一次同位置候选被拒时的输入帧。两段变化都要集中在点击附近，动态网格交并比至少为 40%，点击点不能覆盖 OCR 文字。整个过程不额外取帧。
 
-该规则只使用上一步回执和页面等待完成后的竖屏视频观察，要求亮度图、时间戳及 OCR 齐全。跨步候选不使用动态放行。当前步目标靠近上一步点击或长按的位置时，仅凭 OCR 文字相同无法放行。无文字区域仍可使用动态校验和同一步重试。可在 `trace.jsonl` 的 `validate.click_rule` 查看 `dynamic_intermediate` 或 `dynamic_retry`。设为 `false` 可关闭新增判断。
+该规则只使用当前步符合上述时序要求的竖屏视频观察，要求亮度图、时间戳及 OCR 齐全。跨步候选不使用动态放行。当前步目标靠近上一步点击或长按的位置时，仅凭 OCR 文字相同无法放行。无文字区域仍可使用动态校验和同一步重试。可在 `trace.jsonl` 的 `validate.click_rule` 查看 `dynamic_intermediate` 或 `dynamic_retry`。设为 `false` 可关闭新增判断。
 
 在 140×304 亮度图上，两段变化各需在点击中心 12×12 区域内至少有 8 个像素的亮度差超过 16。页面主体的变化比例仅保留 12% 上限，小型播放标记也可以触发动态校验。
 
@@ -148,13 +156,13 @@ Qwen4 执行器关闭思考。动作推理采用 `temperature=1.0`、`top_p=0.95
 
 点击和长按的局部画面须稳定。若页面主体变化超过 10%，还可用稳定面板确认停滞。点击点上下各 12% 屏高的区域内，排除系统栏后，变化像素不超过 3%，目标文字相同且唯一，至少 70% 的唯一文字位置稳定，并且另一行也有稳定文字。仅有固定标题栏不足以确认停滞。
 
-反馈不额外取帧或调用模型。SF-S2 在上一动作的回执和页面等待完成前发出的请求不附加提示。可在 `trace.jsonl` 的 `request` 事件中查看 `repeat_feedback`，或将配置设为 `false` 做对照。
+反馈不额外取帧或调用模型。SF-S2 关闭跨步采纳时，从成功回执后的首个请求开始判断是否需要提示。可在 `trace.jsonl` 的 `request` 事件中查看 `repeat_feedback`，或将配置设为 `false` 做对照。
 
-`executor.repeat_recovery` 独立控制重复操作纠错（方案 C）。`configs/sf-s1.toml` 开启，`configs/sf-s2.toml` 和未指定此参数的配置关闭。两个开关都设为 `false` 即可关闭反馈和纠错。
+`executor.repeat_recovery` 独立控制重复操作纠错（方案 C）。SF-S1 和 SF-S2 示例配置都开启此项。未指定时关闭。两个开关都设为 `false` 即可关闭反馈和纠错。
 
 - 连续两次相似操作后画面均无明显进展才触发。检测同位置点击、同位置且同时长的长按、方向与起终点相近的滑动、重复打开同一应用和重复按同一系统键。前两次返回不受影响。等待、文字输入、结束和人工请求不参与。
 - 同一步的所有请求使用相同的完整历史，包括重复操作的截图、OCR、工具调用和回执。重复纠错不删减步骤。常规上下文压缩仍由 `context.compaction` 控制。
-- 候选先通过常规校验。若参照帧仍无明显进展且动作仍然重复，同一步内所有实例合并计数，第 1 个这样的候选被拒绝，第 2 个可以执行。未通过常规校验的候选不计数。SF-S2 仅对上一动作已稳定后发起的当前步请求做纠错。
+- 候选先通过常规校验。若参照帧仍无明显进展且动作仍然重复，同一步内所有实例合并计数，第 1 个这样的候选被拒绝，第 2 个可以执行。未通过常规校验的候选不计数。SF-S2 仅对符合条件的当前步请求做纠错。
 - 在 `trace.jsonl` 中，`request.repeat_count` 和 `request.omitted_steps` 分别记录纠错检测到的连续操作次数和省略步数（保留兼容字段，当前为 0）。`validate.repeat_attempt` 记录本步的重复候选序号，拒绝原因是 `stalled_repeat`，触发兜底时标记 `validate.repeat_fallback`。
 
 开启 `repeat_feedback` 后，连续两轮相同的页面往返也会触发提示。每轮先点击或长按，再点另一控件或按系统返回。两轮中每次进出前的画面差异须达到 40%，且至少一侧页面在两轮之间的差异低于 40%。每个请求独立比较当前观察与上次入口，主体变化不超过 20% 时才显示「提醒：同一组操作已完成 {N} 轮。若已满足用户要求，可用 answer 汇报结果。」N 只计已采纳的完整往返，重试和并行请求不增加轮数。仍在中间页时不提示。可在 `request.cycle_feedback` 查看提示。它不隐藏历史、不拒绝动作，也不改变结束审阅。
@@ -190,6 +198,10 @@ Use the session ID from the replay to run `specuframe report runs/SESSION_ID`. I
 
 ### Action admission
 
+SF-S2 shares one launch clock across instructions within a live session. Each new instruction cancels outstanding predictions and resets feedback. By default, SF-S2 discards late predictions and requests launched before the previous action’s successful receipt. The latter carry `before_receipt` in the trace, even if they finish later. They never enter validation, retry counts or terminal review. After the receipt, new requests can receive repeat and cycle hints and supply intermediate frames for dynamic taps. Validation and repeat recovery follow SF-S1 rules once the page wait ends.
+
+Set `executor.reuse_cross_step = true` to opt into revalidation of eligible late taps. In this mode, speculative predictions remain eligible and the scheduler waits until the page wait ends to collect dynamic tap observations, issue hints or detect stalled sequences.
+
 Both schedulers require a reference frame and matching dimensions. The following exceptions apply only to current-step predictions.
 
 - A page change of 30% rejects `answer` and `interact`. The threshold for `wait` is 40%. Consecutive predictions of the same tool can skip that check once the input frame is strictly newer than the first rejected reference in this step. A second prediction from an overlapping frame still undergoes normal validation. After two consecutive visual rejections, the third proposal for the same tool qualifies even with an overlapping frame.
@@ -206,7 +218,7 @@ Clicks and long presses share local pixel and text checks, dynamic admission, re
 
 #### Dynamic content (D)
 
-`device.dynamic_click` defaults to true. When local pixels and text cannot confirm a tap, the validator can reuse an intermediate observation from a parallel request or the input from a rejected nearby tap in the same step. Motion must stay localized in both intervals with at least 40% overlap of the moving grid cells. All three portrait video frames need timestamps, luminance and completed OCR with no text at the tap. The check never waits for another frame. It excludes late requests and observations from before the previous action settled. Near the previous tap or press, matching OCR text alone cannot qualify a target. Unlabeled targets remain eligible for dynamic admission and same-step retries. Look for `dynamic_intermediate` or `dynamic_retry` in the `click_rule` field of the `validate` event.
+`device.dynamic_click` defaults to true. When local pixels and text cannot confirm a tap, the validator can reuse an intermediate observation from a parallel request or the input from a rejected nearby tap in the same step. Motion must stay localized in both intervals with at least 40% overlap of the moving grid cells. All three portrait video frames need timestamps, luminance and completed OCR with no text at the tap. The check never waits for another frame. Only eligible current-step observations contribute. Near the previous tap or press, matching OCR text alone cannot qualify a target. Unlabeled targets remain eligible for dynamic admission and same-step retries. Look for `dynamic_intermediate` or `dynamic_retry` in the `click_rule` field of the `validate` event.
 
 On the 140×304 luminance image, each interval needs at least 8 pixels with a luminance difference above 16 inside the central 12×12 patch. The screen body retains a 12% maximum change with no minimum, allowing small playback indicators.
 
@@ -232,17 +244,17 @@ If the count at least doubles, increases by at least eight and the screen body c
 
 Qwen4 runs with thinking disabled. Action requests use `temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0`, `presence_penalty=0` and `repetition_penalty=1`. Cache warmup uses temperature 0.
 
-With `executor.repeat_feedback` enabled (the default), the executor gets a short hint after two nearby clicks or two similar swipes with little visible progress. The check uses existing images and any available OCR. The hint is a separate `user` message immediately after the current observation. It applies to this request only and stays out of session history. It never blocks a gesture or adds a model call. SF-S2 skips hints while the previous action is pending or settling. Inspect `repeat_feedback` on each `request` event or set the option to `false` for a comparison.
+With `executor.repeat_feedback` enabled (the default), the executor gets a short hint after two nearby clicks or two similar swipes with little visible progress. The check uses existing images and any available OCR. The hint is a separate `user` message immediately after the current observation. It applies to this request only and stays out of session history. It never blocks a gesture or adds a model call. With cross-step reuse off, SF-S2 starts checking for hints at the first launch after a successful receipt. Inspect `repeat_feedback` on each `request` event or set the option to `false` for a comparison.
 
 For taps and long presses, the local patch must remain stable. If the screen body changes by more than 10%, the detector checks a full-width band extending 12% of the screen height above and below the tap, excluding system bars. It requires at most 3% pixel change, a unique matching target label and stable positions for at least 70% of unique labels, including one on another row.
 
 The click hint reports only the number of consecutive clicks at the same location. Each request carries only the latest hint. Only accepted clicks count. Parallel requests and retries do not increase the count. A visible change, a different target or another action resets the count. Swipe hints keep the same wording.
 
-`executor.repeat_recovery` independently enables recovery. The SF-S1 example enables it. The SF-S2 example and configurations without the option leave it off. Set both options to `false` to disable hints and recovery.
+`executor.repeat_recovery` independently enables recovery. Both example profiles enable it. Configurations that omit the option leave it off. Set both options to `false` to disable hints and recovery.
 
 Every request in a step uses the same full history, including repeated actions, observations and receipts. The trace field `omitted_steps` stays at zero. Regular context compaction remains independent. Recovery checks for two similar actions with little visible progress. It applies to nearby taps, nearby long presses of equal duration, swipes with similar directions and endpoints, repeated launches of the same app and repeated presses of the same system key.
 
-A candidate must pass normal validation first. If it repeats the stalled action and the reference still shows little progress, the scheduler rejects the first such candidate per step and allows the second. All instances share the count. Candidates that fail normal validation do not count. SF-S2 applies recovery only to current-step requests made after the previous action settled. Inspect `repeat_count` and `omitted_steps` on requests, `repeat_attempt` and `repeat_fallback` on validation events, and the rejection reason `stalled_repeat`.
+A candidate must pass normal validation first. If it repeats the stalled action and the reference still shows little progress, the scheduler rejects the first such candidate per step and allows the second. All instances share the count. Candidates that fail normal validation do not count. SF-S2 applies recovery only to eligible current-step requests. Inspect `repeat_count` and `omitted_steps` on requests, `repeat_attempt` and `repeat_fallback` on validation events, and the rejection reason `stalled_repeat`.
 
 With `repeat_feedback` enabled, the reminder after two or more matching round trips reports the number of completed rounds and suggests using `answer` if the user’s request has been fulfilled. Only accepted actions count toward a round. Retries and parallel requests do not increase the count. Each trip starts with a tap or long press and ends with another control or system Back. The entrance and intermediate screens must differ by at least 40% on both trips. At least one of those screens must change by less than 40% between trips. Each request gets the hint only if its observation differs from the last entrance by at most 20% of the screen body. Inspect `request.cycle_feedback` in the trace. This hint leaves history, admission and terminal review unchanged.
 

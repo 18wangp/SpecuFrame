@@ -38,7 +38,7 @@ class ExecutionConfigTests(unittest.TestCase):
         s2 = Settings.load(root / "sf-s2.toml")
         self.assertEqual(s2.executor.execution, "SF-S2")
         self.assertEqual(s2.executor.request_interval_ms, 100)
-        self.assertFalse(s2.executor.repeat_recovery)
+        self.assertTrue(s2.executor.repeat_recovery)
         self.assertFalse(Settings().executor.repeat_recovery)
         with self.assertRaisesRegex(ValueError, "repeat_recovery"):
             replace(s1, executor=replace(s1.executor, repeat_recovery="false"))
@@ -46,7 +46,8 @@ class ExecutionConfigTests(unittest.TestCase):
         self.assertEqual(ContinuousScheduler().request_interval_ms, 100)
         self.assertEqual(s2.compaction, "sync")
         self.assertFalse(s2.wait_for_sync)
-        self.assertTrue(s2.executor.reuse_cross_step)
+        self.assertFalse(s2.executor.reuse_cross_step)
+        self.assertTrue(s2.executor.repeat_feedback)
 
     def test_disable_cross_step_reuse_in_sf_s2(self):
         with TemporaryDirectory() as directory:
@@ -74,8 +75,8 @@ class ExecutionConfigTests(unittest.TestCase):
 
     def test_legacy_modes_and_sf_s2_default(self):
         self.assertEqual(ExecutorConfig(execution="cancel_on_accept"), ExecutorConfig())
-        for mode, reuse in (("continuous", False), ("SF-S2", True)):
-            self.assertEqual(ExecutorConfig(execution=mode).reuse_cross_step, reuse)
+        for mode in ("continuous", "SF-S2"):
+            self.assertFalse(ExecutorConfig(execution=mode).reuse_cross_step)
         with TemporaryDirectory() as directory:
             path = Path(directory) / "legacy.toml"
             for policy, reuse in (("discard", False), ("revalidate", True)):
@@ -115,6 +116,10 @@ class ExecutionConfigTests(unittest.TestCase):
 
 
 class AdmissionTests(unittest.TestCase):
+    def test_receipt_cutoff_precedes_screen_validation(self):
+        early = replace(LATE, request=replace(LATE.request, step=NEXT, before_receipt=True))
+        self.assertEqual(reject_reason(early, LatePolicy.DISCARD, self.fail), "before_receipt")
+
     def reason(self, check):
         return reject_reason(check, LatePolicy.REVALIDATE, stable_click, yes)
 

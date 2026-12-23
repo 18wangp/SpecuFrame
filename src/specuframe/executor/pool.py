@@ -10,6 +10,7 @@ class RequestClock:
 
     def __init__(self, interval_ms):
         self.interval = interval_ms / 1000
+        self.sequence = 0
         self.reset()
 
     def reset(self):
@@ -21,6 +22,7 @@ class RequestClock:
             await asyncio.sleep(remaining)
 
     def launched(self):
+        self.sequence += 1
         self.next_at = monotonic() + self.interval
 
 

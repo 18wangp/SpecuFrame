@@ -7,6 +7,7 @@ from time import monotonic
 from .action.dispatcher import Dispatcher, Refresh, confirmed, ready
 from .candidates import Step
 from .context import Context
+from .executor.pool import RequestClock
 from .executor.scheduler import Scheduler
 from .helper.board import Board
 
@@ -22,6 +23,8 @@ class Runtime:
         self.current = None
         self.jobs = set()
         self.generation = 0
+        # Share launch timing and request IDs, never pending candidates or feedback.
+        self.clock = RequestClock(cfg.executor.request_interval_ms)
 
     def stop(self):
         self.generation += 1
@@ -71,7 +74,7 @@ class Runtime:
                 raise asyncio.CancelledError
 
         ctx = Context(self.cfg, self.model, s)
-        scheduler = Scheduler(self.cfg, self.model, ctx, self.device, self.validator)
+        scheduler = Scheduler(self.cfg, self.model, ctx, self.device, self.validator, clock=self.clock)
 
         def offer(step, observation):
             # Reviews use the session log, never the executor's projected receipt.
@@ -188,7 +191,9 @@ class Runtime:
                 step = Step(s.key, owner, n, ctx.prediction_history(pending_step), ctx.epoch)
                 started = monotonic()
                 try:
-                    check, stats = await scheduler.decide(step, None, gate)
+                    check, stats = await scheduler.decide(
+                        step, None, gate, receipt=self.dispatcher.pending if gate else None
+                    )
                 except Refresh:
                     await invalidate()
                     gate = None

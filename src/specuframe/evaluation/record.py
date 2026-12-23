@@ -77,6 +77,7 @@ class RecordedModel:
             input=self.recorder.frame(req.observation),
             hint=req.feedback,
             epoch=req.step.epoch,
+            before_receipt=req.before_receipt,
             repeat_count=req.repeat_count,
             omitted_steps=req.omitted_steps,
             help=[
