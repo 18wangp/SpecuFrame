@@ -121,6 +121,10 @@ class Trace:
                 checked=len(loads), triggered=sum(r["expanded"] for r in loads),
                 duration_ms=distribution(r["duration_ms"] for r in loads),
             ),
+            action_cycles=dict(
+                detections=len(events["action_cycle"]), periods=count("action_cycle", "period"),
+                max_repetitions=max((r["repetitions"] for r in events["action_cycle"]), default=0),
+            ),
             ocr_layout=dict(
                 checked=len(layouts),
                 would_reject=sum(r["would_reject"] is True for r in layouts),

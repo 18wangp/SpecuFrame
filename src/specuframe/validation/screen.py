@@ -7,6 +7,7 @@ from ..observation.video_click import planes, compare
 from ..observation.video_swipe import compare_page, compare_swipe
 from .page import page_exemption
 from .click_layout import assess_layout, assess_load
+from .cycles import CycleTracker
 from .dynamic_click import ClickWindow
 from .repetition import RepeatFeedback
 
@@ -25,6 +26,7 @@ def label(frame, point):
 class Screen:
     click_window = ClickWindow
     feedback_tracker = RepeatFeedback
+    cycle_tracker = CycleTracker
     assess_load = staticmethod(assess_load)
     page_exemption = staticmethod(page_exemption)
 

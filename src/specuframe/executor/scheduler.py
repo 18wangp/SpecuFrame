@@ -9,6 +9,10 @@ from ..candidates import POINT_ACTIONS, Request, Check, LatePolicy, reject_reaso
 from ..validation.page import PageRetries
 
 
+# Reject only the first otherwise valid repeat per step across all instances.
+_REPEAT_LIMIT = 2
+
+
 @dataclass
 class _Terminal:
     """Only the admission loop can release this worker to consume its body."""
@@ -36,13 +40,19 @@ class Scheduler:
         self.current = None
         self.previous = None
         factory = getattr(validator, "feedback_tracker", None)
-        self.feedback = factory() if self.e.repeat_feedback and factory else None
+        self.feedback = None
+        if factory and self.e.repeat_recovery:
+            self.feedback = factory(recovery=True)
+        elif factory and self.e.repeat_feedback:
+            self.feedback = factory()
         self.click_factory = getattr(validator, "click_window", None)
         if self.click_factory and cfg.device.click_retry:
             self.click_factory = partial(self.click_factory, click_retry=True)
         self.assess_load = (getattr(validator, "assess_load", None)
                             if cfg.device.check_load_after_wait else None)
         self.load_cutoff = None
+        cycle_factory = getattr(validator, "cycle_tracker", None)
+        self.cycles = cycle_factory() if cycle_factory else None
         self.dynamic_click = cfg.device.dynamic_click
         self.clicks = None
         self.settling = False
@@ -51,7 +61,7 @@ class Scheduler:
         self.producer = None
         self.changed = asyncio.Event()
 
-    async def _infer(self, request):
+    async def _infer(self, request, model_step):
         i = request.instance
         terminal = None
         started = monotonic()
@@ -72,7 +82,9 @@ class Scheduler:
         try:
             async with self.model.pool.locks[i]:
                 async with asyncio.timeout(self.e.timeout):
-                    action, stats = await self.model.predict(replace(request, on_terminal=announce))
+                    # Admission, review and recording must retain the canonical Step identity.
+                    model_request = replace(request, step=model_step, on_terminal=announce)
+                    action, stats = await self.model.predict(model_request)
                     if terminal and (
                         action.get("action") != terminal.name
                         or not isinstance(action.get("text"), str)
@@ -100,6 +112,15 @@ class Scheduler:
         return self.model.pool.choose(
             eligible, self.active, self.ctx.prefills, lambda i: score(i, step.history)
         )
+
+    def _prediction_view(self, step, obs, settled):
+        if not self.feedback or not settled:
+            return step, "", 0
+        if not self.e.repeat_recovery:
+            return step, self.feedback.hint(obs.data), 0
+        count = self.feedback.count(obs.data)
+        hint = self.feedback.describe(count) if self.e.repeat_feedback else ""
+        return step, hint, count
 
     async def _produce(self, step, first, sync):
         initial = True
@@ -140,10 +161,14 @@ class Scheduler:
                 self.on_first(step, obs)
             initial = False
             self.seq += 1
-            hint = ""
-            if self.feedback and settled:
-                hint = self.feedback.hint(obs.data)
-            request = Request(self.seq, lane, step, obs, feedback=hint)
+            model_step, hint, count = self._prediction_view(step, obs, settled)
+            cycle_hint = ""
+            if settled and self.e.repeat_feedback and self.cycles and not hint:
+                cycle_hint = self.cycles.hint(obs.data)
+            request = Request(
+                self.seq, lane, step, obs, feedback=hint or cycle_hint, repeat_count=count,
+                omitted_steps=len(step.history) - len(model_step.history),
+            )
             if self.clicks and settled:
                 self.clicks.observe(request)
             self.trace(
@@ -154,15 +179,18 @@ class Scheduler:
                 lane=lane,
                 frame=obs.frame_id,
                 repeat_feedback=hint or None,
+                cycle_feedback=cycle_hint or None,
+                repeat_count=count,
+                omitted_steps=request.omitted_steps,
                 epoch=step.epoch,
                 round_id=round_id,
                 instruction=step.instruction_id,
                 observe_ms=(monotonic() - wait_start) * 1000,
                 age_ms=getattr(obs.data, "metrics", {}).get("frame_age_at_read_ms"),
-                estimated_prefix=self.model.score(lane, step.history),
+                estimated_prefix=self.model.score(lane, model_step.history),
             )
             self.clock.launched()
-            self.active[lane] = asyncio.create_task(self._infer(request))
+            self.active[lane] = asyncio.create_task(self._infer(request, model_step))
             self.active[lane].add_done_callback(lambda _: self.changed.set())
             if sync:
                 unsent.remove(lane)
@@ -234,6 +262,14 @@ class Scheduler:
             if (reason is None and self.assess_load and current_point
                     and (self.previous or {}).get("action") == "wait"):
                 reason = self._after_wait(check, diagnostics)
+            if (reason is None and request.step is step and request.repeat_count
+                    and self.feedback.repeats(check)):
+                self.repeat_attempts += 1
+                diagnostics["repeat_attempt"] = self.repeat_attempts
+                if self.repeat_attempts < _REPEAT_LIMIT:
+                    reason = "stalled_repeat"
+                else:
+                    diagnostics["repeat_fallback"] = True
             validated = monotonic()
             exemption = getattr(self.validator, "page_exemption", None)
             self.trace(
@@ -287,6 +323,7 @@ class Scheduler:
         """Keep the worker tasks alive across decisions in continuous mode."""
         self.resume.clear()
         self.current = step
+        self.repeat_attempts = 0
         self.load_cutoff = None
         self.clicks = self.click_factory() if self.dynamic_click and self.click_factory else None
         self.settling = gate is not None
@@ -402,6 +439,11 @@ class Scheduler:
             self.previous = winner[0].action
             if self.feedback:
                 self.feedback.record(winner[0])
+            if self.cycles:
+                cycle = self.cycles.record(winner[0])
+                if cycle:
+                    self.trace("action_cycle", instruction=step.instruction_id,
+                               step=step.step_id, **cycle)
             return winner
         finally:
             self.current = None
@@ -414,6 +456,8 @@ class Scheduler:
         self.previous = None
         if self.feedback:
             self.feedback.clear()
+        if self.cycles:
+            self.cycles.clear()
 
     async def cancel_workers(self, *, keep=None):
         cancelled = {i: t for i, t in self.active.items() if t is not keep}

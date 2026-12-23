@@ -2,10 +2,12 @@
 
 import asyncio
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 
 from specuframe.candidates import Check, Observation, Request, Step
 from specuframe.config import ExecutorConfig, HelperConfig, Settings
+from specuframe.executor.scheduler import Scheduler
 from specuframe.observation.frame import Frame
 from specuframe.replay import Device, Model
 from specuframe.runtime import Runtime
@@ -25,6 +27,8 @@ CLICK = dict(action="click", coordinate=[500, 500])
 UP = dict(action="swipe", coordinate=[500, 800], coordinate2=[500, 200])
 DOWN = dict(action="swipe", coordinate=[500, 200], coordinate2=[500, 800])
 LEFT = dict(action="swipe", coordinate=[800, 250], coordinate2=[200, 250])
+BACK = dict(action="system_button", button="Back")
+DONE = dict(action="answer", text="done")
 
 
 def frame(value=0, box=None, text=""):
@@ -62,18 +66,32 @@ class RepeatTests(unittest.TestCase):
         self.record(dict(action="wait", time=1), frame())
         self.assertFalse(self.tracker.hint(frame()))
 
-    def test_only_accepted_clicks_escalate_the_current_hint(self):
+    def test_stable_control_panel_over_moving_video(self):
+        text = 'V1 "8" box=[480,490,520,510]\nV2 "9" box=[480,560,520,580]'
+        for kind in ("click", "long_press"):
+            self.tracker = RepeatFeedback(recovery=True)
+            action = dict(CLICK, action=kind)
+            self.record(action, frame(text=text))
+            self.record(action, frame(box=(0, 15, 139, 108), text=text))
+            self.assertEqual(self.tracker.count(frame(text=text)), 2)
+            for other in ("", text.replace('"8"', '"7"'), text.replace('560', '600')):
+                self.assertEqual(self.tracker.count(frame(text=other)), 0)
+            for box in ((65, 146, 75, 158), (0, 166, 139, 178)):
+                self.assertEqual(self.tracker.count(frame(box=box, text=text)), 0)
+
+    def test_stationary_toolbar_during_load_is_not_a_stable_panel(self):
+        text = ('V1 "搜索" box=[480,70,520,100]\nV2 "标题" box=[100,70,220,100]'
+                '\nV3 "12:59" box=[30,20,120,36]')
+        action = dict(CLICK, coordinate=[500, 86])
+        self.record(action, frame(text=text))
+        self.record(action, frame(box=(0, 160, 139, 300), text=text))
+        self.assertFalse(self.tracker.hint(frame(text=text)))
+
+    def test_click_hint_only_reports_the_accepted_click_count(self):
         self.record(CLICK, frame())
-        for level in (
-            "没有明显变化，请勿再次",
-            "3 次没有明显变化，请停止",
-            "4 次没有明显变化，必须停止",
-            "5 次没有明显变化，本步禁止再次",
-            "6 次没有明显变化，本步禁止再次",
-        ):
+        for count in range(2, 7):
             self.record(CLICK, frame())
-            expected = (f"刚才连续点击 [500, 500] {level}点击该位置。"
-                        "换其他控件或操作，若已选中则继续下一步。任务要求重复时除外。")
+            expected = f"提醒：你已连续点击同一位置 {count} 次。"
             for _ in range(3):
                 self.assertEqual(self.tracker.hint(frame()), expected)
 
@@ -84,7 +102,7 @@ class RepeatTests(unittest.TestCase):
         self.record(CLICK, frame(150))
         self.assertFalse(self.tracker.hint(frame(150)))
         self.record(CLICK, frame(150))
-        self.assertIn("请勿再次", self.tracker.hint(frame(150)))
+        self.assertEqual(self.tracker.hint(frame(150)), "提醒：你已连续点击同一位置 2 次。")
 
     def test_continuous_scroll_then_boundary(self):
         for value in (0, 70, 140, 210):
@@ -119,9 +137,167 @@ class RepeatTests(unittest.TestCase):
         self.tracker.clear()
         self.assertFalse(self.tracker.hint(static))
 
+    def test_recovery_requires_two_similar_actions_without_progress(self):
+        press = dict(CLICK, action="long_press", time=1)
+        launch = dict(action="open", text="Music")
+        for action, other in (
+            (CLICK, dict(CLICK, coordinate=[560, 500])),
+            (press, dict(press, time=2)),
+            (launch, dict(launch, text="Clock")),
+            (BACK, dict(BACK, button="Home")),
+            (UP, dict(UP, coordinate2=[500, 400])),
+            (LEFT, dict(LEFT, coordinate=[900, 250])),
+        ):
+            with self.subTest(action=action):
+                self.tracker = RepeatFeedback(recovery=True)
+                self.record(action, frame())
+                self.assertEqual(self.tracker.count(frame()), 0)
+                self.record(action, frame())
+                self.assertEqual(self.tracker.count(frame()), 2)
+                self.assertTrue(self.tracker.hint(frame()))
+                self.assertEqual(self.tracker.count(frame(150)), 0)
+                self.record(other, frame())
+                self.assertEqual(self.tracker.count(frame()), 0)
+        for action in (DONE, dict(action="interact"), dict(action="wait"), dict(action="type")):
+            self.record(action, frame())
+            self.record(action, frame())
+            self.assertEqual(self.tracker.count(frame()), 0)
+
+    def test_repeat_keeps_compacted_history_and_interleaved_advice(self):
+        cfg = Settings(executor=ExecutorConfig(repeat_recovery=True))
+        scheduler = Scheduler(cfg, None, SimpleNamespace(trace=None), None, Screen())
+        self.tracker = scheduler.feedback
+        self.record(CLICK, frame())
+        self.record(CLICK, frame())
+        row = dict(kind="step", instruction=2, step=5, action=CLICK, result=dict(state="completed"))
+        history = (dict(kind="summary"), dict(kind="user"), row,
+                   dict(kind="review", text="try another tab"), dict(row, step=6))
+        step = Step("s", 2, 7, history)
+        for _ in range(3):
+            view, hint, count = scheduler._prediction_view(step, Observation(3, 6, frame()), True)
+            self.assertIs(view, step)
+            self.assertEqual(view.history, history)
+            self.assertEqual(count, 2)
+            self.assertEqual(hint, "提醒：你已连续点击同一位置 2 次。")
+
 
 @unittest.skipUnless(Image, "requires Pillow")
 class IntegrationTests(unittest.IsolatedAsyncioTestCase):
+    async def run_recovery(self, cfg, model, device):
+        async def observe(confirmed):
+            return Observation(1, confirmed, frame())
+
+        device.observe = observe
+        with TemporaryDirectory() as path:
+            session = Session(path)
+            runtime = Runtime(cfg, session, device, model, Screen())
+            try:
+                async with asyncio.timeout(2):
+                    await runtime.start("test")
+            finally:
+                await runtime.close()
+            return session, session.trace.rows
+
+    async def test_swipe_progress_on_reference_cancels_rejection(self):
+        cfg = Settings(executor=ExecutorConfig(instances=1, execution="serial", prefill="off",
+                                               request_interval_ms=0, repeat_recovery=True),
+                       helper=HelperConfig(enabled=False))
+
+        class Scrolling(Device):
+            async def reference(self, request, confirmed):
+                if confirmed == 2:
+                    return Observation(2, confirmed, frame(150))
+                return await self.observe(confirmed)
+
+        device = Scrolling()
+        model = Model(cfg, [UP, UP, UP, DONE])
+        _, trace = await self.run_recovery(cfg, model, device)
+        self.assertEqual(device.actions, [UP] * 3)
+        self.assertEqual(model.requests[2].repeat_count, 2)
+        self.assertFalse(any(r["event"] == "reject" for r in trace))
+
+    async def test_second_lane_can_recover_before_first_lane_returns(self):
+        cfg = Settings(executor=ExecutorConfig(instances=2, repeat_recovery=True,
+                                               request_interval_ms=5),
+                       helper=HelperConfig(enabled=False))
+
+        class Race(Model):
+            async def predict(self, request):
+                self.requests.append(request)
+                if request.step.step_id == 3 and sum(
+                        r.step.step_id == 3 for r in self.requests) == 1:
+                    await asyncio.Event().wait()
+                return self.actions[request.step.step_id - 1], {"tokens": 123}
+
+        model = Race(cfg, [CLICK, CLICK, UP, DONE])
+        device = Device()
+        session, trace = await self.run_recovery(cfg, model, device)
+        self.assertEqual(device.actions, [CLICK, CLICK, UP])
+        first, second = [r for r in model.requests if r.step.step_id == 3][:2]
+        self.assertNotEqual(first.instance, second.instance)
+        self.assertEqual((first.omitted_steps, second.omitted_steps), (0, 0))
+        self.assertEqual(first.feedback, second.feedback)
+        self.assertTrue(second.feedback)
+        self.assertIs(first.step, second.step)
+        self.assertEqual([row["action"] for row in second.step.history if row["kind"] == "step"],
+                         [CLICK, CLICK])
+        self.assertFalse(any(r["event"] == "reject" for r in trace))
+        self.assertTrue(any(r["kind"] == "usage" and r["after"] == 3 for r in session.events))
+        fourth = next(r for r in model.requests if r.step.step_id == 4)
+        self.assertEqual([r["action"] for r in fourth.step.history if r["kind"] == "step"],
+                         device.actions)
+        self.assertTrue(any(sum(r["kind"] == "step" for r in h) == 3 for _, h in model.prefills))
+
+    async def test_second_valid_repeat_can_come_from_another_instance(self):
+        cfg = Settings(executor=ExecutorConfig(instances=2, prefill="off", repeat_recovery=True,
+                                               request_interval_ms=5),
+                       helper=HelperConfig(enabled=False))
+        both_ready = asyncio.Barrier(2)
+
+        class Race(Model):
+            async def predict(self, request):
+                if request.step.step_id == 3:
+                    await both_ready.wait()
+                return self.actions[request.step.step_id - 1], {"tokens": 123}
+
+        device = Device()
+        _, trace = await self.run_recovery(cfg, Race(cfg, [CLICK, CLICK, CLICK, DONE]), device)
+        lanes = {r["request"]: r["lane"] for r in trace if r["event"] == "request"}
+        attempts = [r for r in trace if "repeat_attempt" in r]
+        self.assertEqual([r["repeat_attempt"] for r in attempts], [1, 2])
+        self.assertEqual({lanes[r["request"]] for r in attempts}, {0, 1})
+        self.assertTrue(attempts[1]["repeat_fallback"])
+        self.assertEqual(device.actions, [CLICK] * 3)
+
+    async def test_fallback_counts_only_admissible_repeats_and_resets_each_step(self):
+        cfg = Settings(executor=ExecutorConfig(instances=1, execution="serial", prefill="off",
+                                               request_interval_ms=0, repeat_recovery=True,
+                                               repeat_feedback=False),
+                       helper=HelperConfig(enabled=False))
+
+        class MissingReference(Device):
+            async def reference(self, request, confirmed):
+                if request.request_id == 4:
+                    raise TimeoutError
+                return await self.observe(confirmed)
+
+        device = MissingReference()
+        model = Model(cfg, [BACK, BACK, BACK, BACK, DONE])
+        session, trace = await self.run_recovery(cfg, model, device)
+        self.assertEqual(device.actions, [BACK] * 4)
+        self.assertEqual([r.omitted_steps for r in model.requests if r.step.step_id <= 4],
+                         [0] * 7)
+        for req in model.requests:
+            self.assertEqual(sum(x["kind"] == "step" for x in req.step.history),
+                             req.step.step_id - 1)
+        self.assertFalse(any(r.feedback for r in model.requests))
+        self.assertEqual([r["repeat_attempt"] for r in trace if "repeat_attempt" in r],
+                         [1, 2] * 2)
+        self.assertEqual([r["step"] for r in trace if r.get("repeat_fallback")], [3, 4])
+        self.assertEqual([r["reason"] for r in trace if r["event"] == "reject"],
+                         ["stalled_repeat", "no_reference", "stalled_repeat"])
+        self.assertEqual(len(session.steps), 5)
+
     async def test_hint_does_not_block_or_rewrite_an_explicit_repeat(self):
         for enabled in (True, False):
             with self.subTest(enabled=enabled), TemporaryDirectory() as path:
@@ -149,15 +325,15 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(by_step, {1: False, 2: False, 3: enabled, 4: enabled})
                 if enabled:
                     hints = {r.step.step_id: r.feedback for r in model.requests}
-                    self.assertIn("请勿再次", hints[3])
-                    self.assertIn("3 次没有明显变化，请停止", hints[4])
-                    self.assertNotIn(hints[3], hints[4])
+                    self.assertEqual(hints[3], "提醒：你已连续点击同一位置 2 次。")
+                    self.assertEqual(hints[4], "提醒：你已连续点击同一位置 3 次。")
                 self.assertNotIn("连续点击", str(session.history()))
 
     async def test_continuous_does_not_infer_failure_before_receipt(self):
         cfg = Settings(
             executor=ExecutorConfig(
-                execution="SF-S2", instances=1, prefill="off", request_interval_ms=5
+                execution="SF-S2", instances=1, prefill="off", request_interval_ms=5,
+                repeat_recovery=True
             ),
             helper=HelperConfig(enabled=False),
         )
@@ -186,6 +362,7 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
                     while not any(r.step.step_id == 3 for r in model.requests):
                         await asyncio.sleep(.001)
                     self.assertFalse(any(r.feedback for r in model.requests))
+                    self.assertFalse(any(r.repeat_count or r.omitted_steps for r in model.requests))
                     release.set()
                     await job
             finally:

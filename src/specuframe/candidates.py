@@ -43,6 +43,9 @@ class Request:
         default=None, repr=False, compare=False
     )
     feedback: str = ""
+    # Only settled requests can carry evidence of a stalled sequence.
+    repeat_count: int = 0
+    omitted_steps: int = 0
 
 
 @dataclass(frozen=True)

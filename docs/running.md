@@ -135,13 +135,26 @@ SF-S1 和 SF-S2 对已通过校验、位置靠近上一次点击的当前步点�
 
 当文字框数量至少翻倍、净增至少 8 个且主体画面变化至少 12% 时，框架丢弃这次点击（`loaded_after_wait`），让执行器根据新帧判断。已经发出且输入帧早于该参照帧的并行点击也会被丢弃（`stale_after_wait`）。每步最多触发一次，不额外等待 OCR 或固定时长。可在 `trace.jsonl` 的 `validate.load_after_wait` 查看帧号、数量、画面变化和耗时。
 
-### 重复操作反馈
+### 重复操作反馈与纠错
 
-`[executor]` 下的 `repeat_feedback` 默认开启。最近两次采纳的动作如果是同位置附近的点击，或同方向且起点接近的滑动，框架会比较两次操作前的画面和当前观察。连续两次都缺少可见变化时，框架会在当前观察（截图及可用的 OCR）之后追加一条独立的 `user` 消息，向执行器提供操作反馈。列表回弹时，框架还会检查滑动区域内相同文字的位置。提示仅用于本次推理，不写入会话历史。执行器仍可按用户要求重复操作。
+`[executor]` 下的 `repeat_feedback` 默认开启。最近两次采纳的动作如果是同位置附近的点击，或同方向且起点接近的滑动，框架会比较两次操作前的画面和当前观察。连续两次都缺少可见变化时，框架会在当前观察（截图及可用的 OCR）之后追加一条独立的 `user` 消息，向执行器提供操作反馈。列表回弹时，框架还会检查滑动区域内相同文字的位置。提示仅用于本次推理，不写入会话历史。单独开启反馈不会拒绝动作。
 
-同一位置连续点击后画面仍无明显变化时，提示会逐级加强。第 2 次后提示「请勿再次点击」，第 3 次后提示「请停止点击」，第 4 次后提示「必须停止点击」，第 5 次及以后提示「本步禁止再次点击」。每次请求只带最新一条提示，保留原有动作历史。只有采纳的动作计入次数，并行请求和重试不会增加计数。画面明显变化、改点其他位置或切换动作时重新计数。滑动沿用原有提示。
+同一位置连续点击后画面仍无明显变化时，执行器收到「提醒：你已连续点击同一位置 {N} 次。」每次请求只带最新一条提示。N 只统计已采纳的连续点击，并行请求和重试不会增加计数。画面明显变化、改点其他位置或切换动作时重新计数。滑动沿用原有提示。
+
+点击和长按的局部画面须稳定。若页面主体变化超过 10%，还可用稳定面板确认停滞。点击点上下各 12% 屏高的区域内，排除系统栏后，变化像素不超过 3%，目标文字相同且唯一，至少 70% 的唯一文字位置稳定，并且另一行也有稳定文字。仅有固定标题栏不足以确认停滞。
 
 反馈不额外取帧或调用模型。SF-S2 在上一动作的回执和页面等待完成前发出的请求不附加提示。可在 `trace.jsonl` 的 `request` 事件中查看 `repeat_feedback`，或将配置设为 `false` 做对照。
+
+`executor.repeat_recovery` 独立控制重复操作纠错（方案 C）。`configs/sf-s1.toml` 开启，`configs/sf-s2.toml` 和未指定此参数的配置关闭。两个开关都设为 `false` 即可关闭反馈和纠错。
+
+- 连续两次相似操作后画面均无明显进展才触发。检测同位置点击、同位置且同时长的长按、方向与起终点相近的滑动、重复打开同一应用和重复按同一系统键。前两次返回不受影响。等待、文字输入、结束和人工请求不参与。
+- 同一步的所有请求使用相同的完整历史，包括重复操作的截图、OCR、工具调用和回执。重复纠错不删减步骤。常规上下文压缩仍由 `context.compaction` 控制。
+- 候选先通过常规校验。若参照帧仍无明显进展且动作仍然重复，同一步内所有实例合并计数，第 1 个这样的候选被拒绝，第 2 个可以执行。未通过常规校验的候选不计数。SF-S2 仅对上一动作已稳定后发起的当前步请求做纠错。
+- 在 `trace.jsonl` 中，`request.repeat_count` 和 `request.omitted_steps` 分别记录纠错检测到的连续操作次数和省略步数（保留兼容字段，当前为 0）。`validate.repeat_attempt` 记录本步的重复候选序号，拒绝原因是 `stalled_repeat`，触发兜底时标记 `validate.repeat_fallback`。
+
+开启 `repeat_feedback` 后，连续两轮相同的页面往返也会触发提示。每轮先点击或长按，再点另一控件或按系统返回。两轮中每次进出前的画面差异须达到 40%，且至少一侧页面在两轮之间的差异低于 40%。每个请求独立比较当前观察与上次入口，主体变化不超过 20% 时才显示「提醒：同一组操作已完成 {N} 轮。若已满足用户要求，可用 answer 汇报结果。」N 只计已采纳的完整往返，重试和并行请求不增加轮数。仍在中间页时不提示。可在 `request.cycle_feedback` 查看提示。它不隐藏历史、不拒绝动作，也不改变结束审阅。
+
+循环诊断独立运行。若最近两组已采纳动作以 2–6 步为周期重复，且本步与上一周期对应位置的主体画面变化不超过 8%，框架会在非等待步骤记录 `action_cycle`，包含周期、重复次数、动作类型和变化比例。连续重复同一动作不计入。用 `specuframe report` 查看 `action_cycles` 和 `load_after_wait` 汇总。
 
 ## 回放和比较
 
@@ -214,7 +227,19 @@ If the count at least doubles, increases by at least eight and the screen body c
 
 With `executor.repeat_feedback` enabled (the default), the executor gets a short hint after two nearby clicks or two similar swipes with little visible progress. The check uses existing images and any available OCR. The hint is a separate `user` message immediately after the current observation. It applies to this request only and stays out of session history. It never blocks a gesture or adds a model call. SF-S2 skips hints while the previous action is pending or settling. Inspect `repeat_feedback` on each `request` event or set the option to `false` for a comparison.
 
-Click hints grow firmer after the third, fourth and fifth consecutive clicks without visible progress. Each request carries only the latest hint and keeps the action history intact. Only accepted clicks count. Parallel requests and retries do not increase the count. A visible change, a different target or another action resets the count. Swipe hints keep the same wording.
+For taps and long presses, the local patch must remain stable. If the screen body changes by more than 10%, the detector checks a full-width band extending 12% of the screen height above and below the tap, excluding system bars. It requires at most 3% pixel change, a unique matching target label and stable positions for at least 70% of unique labels, including one on another row.
+
+The click hint reports only the number of consecutive clicks at the same location. Each request carries only the latest hint. Only accepted clicks count. Parallel requests and retries do not increase the count. A visible change, a different target or another action resets the count. Swipe hints keep the same wording.
+
+`executor.repeat_recovery` independently enables recovery. The SF-S1 example enables it. The SF-S2 example and configurations without the option leave it off. Set both options to `false` to disable hints and recovery.
+
+Every request in a step uses the same full history, including repeated actions, observations and receipts. The trace field `omitted_steps` stays at zero. Regular context compaction remains independent. Recovery checks for two similar actions with little visible progress. It applies to nearby taps, nearby long presses of equal duration, swipes with similar directions and endpoints, repeated launches of the same app and repeated presses of the same system key.
+
+A candidate must pass normal validation first. If it repeats the stalled action and the reference still shows little progress, the scheduler rejects the first such candidate per step and allows the second. All instances share the count. Candidates that fail normal validation do not count. SF-S2 applies recovery only to current-step requests made after the previous action settled. Inspect `repeat_count` and `omitted_steps` on requests, `repeat_attempt` and `repeat_fallback` on validation events, and the rejection reason `stalled_repeat`.
+
+With `repeat_feedback` enabled, the reminder after two or more matching round trips reports the number of completed rounds and suggests using `answer` if the user’s request has been fulfilled. Only accepted actions count toward a round. Retries and parallel requests do not increase the count. Each trip starts with a tap or long press and ends with another control or system Back. The entrance and intermediate screens must differ by at least 40% on both trips. At least one of those screens must change by less than 40% between trips. Each request gets the hint only if its observation differs from the last entrance by at most 20% of the screen body. Inspect `request.cycle_feedback` in the trace. This hint leaves history, admission and terminal review unchanged.
+
+Cycle diagnostics run independently. When two consecutive groups of 2–6 accepted actions match and the screen body changes by at most 8% from the corresponding point in the previous cycle, a non-wait step can emit `action_cycle`. The event includes the period, repetition count, action types and visual change. Repetitions of a single action are excluded. See `action_cycles` and `load_after_wait` in `specuframe report` for totals.
 
 ### Live deployments
 

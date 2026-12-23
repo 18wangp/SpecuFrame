@@ -207,7 +207,8 @@ class Runtime:
                 terminal = kind in {"answer", "finish", "interact"}
                 if not (terminal and self.helper):
                     record(check, terminal)
-                ctx.usage(n, stats.get("tokens"), (monotonic() - started) * 1000)
+                tokens = stats.get("context_tokens", stats.get("tokens"))
+                ctx.usage(n, tokens, (monotonic() - started) * 1000)
                 if terminal:
                     await scheduler.cancel_workers()
                     if not self.helper:

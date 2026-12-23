@@ -5,6 +5,8 @@ execution = "SF-S2"
 request_interval_ms = 100
 # 上一步回执及页面等待完成后，才为新请求生成重复操作提示。
 repeat_feedback = true
+# 可选的重复操作纠错，仅用于上一动作已稳定后的同一步请求。
+repeat_recovery = false
 # true 允许复核上一步迟到的候选。false 直接丢弃其结果，仍持续推理。
 reuse_cross_step = true
 prefill = "off"

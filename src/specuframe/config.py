@@ -43,6 +43,7 @@ class ExecutorConfig:
     max_errors: int = 3
     reuse_cross_step: bool | None = None
     repeat_feedback: bool = True
+    repeat_recovery: bool = False
     repeat_delay_ms: InitVar[int | None] = None
     stagger_ms: InitVar[int | None] = None
 
@@ -198,6 +199,8 @@ class Settings:
             raise ValueError("helper.direct_api expects a boolean")
         if type(e.repeat_feedback) is not bool:
             raise ValueError("executor.repeat_feedback expects a boolean")
+        if type(e.repeat_recovery) is not bool:
+            raise ValueError("executor.repeat_recovery expects a boolean")
         if type(h.prefetch_wait_ms) is not int or h.prefetch_wait_ms < 0:
             raise ValueError("helper.prefetch_wait_ms expects a nonnegative integer")
         if h.enabled:

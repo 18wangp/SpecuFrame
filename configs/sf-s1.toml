@@ -9,8 +9,10 @@ model = "qwen4-35b-a3b"
 execution = "SF-S1"
 # 所有实例共用的最小请求发起间隔，每步重新计时。
 request_interval_ms = 100
-# 连续两次相似点击或滑动后画面仍缺少变化时，向执行器提示。
+# 提示连续无进展的点击、滑动，以及重复两轮的页面往返。
 repeat_feedback = true
+# 保留完整历史，每步只拒绝首个通过校验但仍无进展的重复候选。
+repeat_recovery = true
 prefill = "ahead"
 max_steps = 64
 [context]
