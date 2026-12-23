@@ -2,7 +2,7 @@
 
 **Prepare ahead. Select on demand.**
 
-[English](README.md) · [运行说明](docs/running.md) · [示例配置](configs/sf-s1.toml)
+[English](README.md) · [运行说明](docs/running.md) · [示例配置](configs/sf-s1.toml) · [批量评测](docs/evaluation.md)
 
 SpecuFrame 是一个面向 Android 的低时延 GUI Agent 框架。它持续接收手机画面，并行预测多个候选动作，执行时再根据最新画面挑选一个可用动作。
 

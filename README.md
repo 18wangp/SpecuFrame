@@ -2,7 +2,7 @@
 
 **Prepare ahead. Select on demand.**
 
-[简体中文](README.zh-CN.md) · [Running SpecuFrame](docs/running.md#running-specuframe) · [Configuration](configs/sf-s1.toml)
+[简体中文](README.zh-CN.md) · [Running SpecuFrame](docs/running.md#running-specuframe) · [Configuration](configs/sf-s1.toml) · [Evaluation](docs/evaluation.md#english-quick-start)
 
 SpecuFrame is a low-latency GUI agent framework for Android. It continuously receives screen frames from the phone, predicts several candidate actions in parallel, and uses the latest frame to select an action at execution time.
 

@@ -76,6 +76,8 @@ specuframe chat --config configs/sf-s1.toml
 specuframe benchmark /path/to/your-tasks.jsonl --config configs/sf-s1.toml
 ```
 
+如需独立环境重置、权限检查、断点续测和 PDF 轨迹，请使用[评测模块](evaluation.md)的 `evaluate` 命令。
+
 批测文件由使用者提供，仓库不包含数据集。批测接受 JSON 数组或 JSONL，每行使用 `task_id` 与 `task_name`，原始指令保持不变。可选应用元数据用于选择动态说明。每个样本使用新会话，同批共用设备和采集通道，样本间保留手机页面。工具结果未知时中止，避免重复输入或点击。运行不会自动解锁、重置应用、启动 GPU 服务或安装手机软件。
 
 ## App 直连

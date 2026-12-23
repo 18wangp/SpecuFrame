@@ -102,6 +102,10 @@ async def chat(cfg, device, key=None, inbox=None):
 
 
 async def main_async(args, cfg):
+    if args.mode in ("evaluate", "evaluate-report"):
+        from .evaluation.cli import main as evaluate
+
+        return await evaluate(args, cfg, emit)
     if args.mode == "replay":
         from .replay import run, trajectory
 
@@ -162,6 +166,9 @@ async def main_async(args, cfg):
 def main():
     parser = argparse.ArgumentParser(prog="specuframe")
     commands = parser.add_subparsers(dest="mode", required=True)
+    from .evaluation.cli import add_commands
+
+    add_commands(commands)
     for name in ("replay", "chat", "benchmark", "direct", "report"):
         cmd = commands.add_parser(name)
         cmd.add_argument("--config")
@@ -180,4 +187,4 @@ def main():
             cmd.add_argument("--timeout", type=float, default=600)
             cmd.add_argument("--once", action="store_true")
     args = parser.parse_args()
-    asyncio.run(main_async(args, Settings.load(args.config)))
+    asyncio.run(main_async(args, Settings.load(getattr(args, "config", None))))

@@ -1,0 +1,17 @@
+# Separate from the SF-S1 / SF-S2 agent settings.
+repeats = 1
+# Retry model startup/prediction errors only before any committed steps.
+retries = 0
+timeout_s = 160  # 0 disables the per-turn watchdog
+# none, home, recents. recents removes ALL standard recent tasks for Android user 0.
+reset = "home"
+home_package = "com.miui.home"
+guard = true
+restrict_apps = false  # true limits actions to the task's target and allowed_packages
+dialogs = "agent"  # agent, dismiss, stop
+block_sensitive = true
+allowed_tools = ["open", "click", "swipe", "type", "system_button"]
+system_buttons = ["Back"]
+swipe_start_limit = 960
+candidates = true
+save_frames = true
