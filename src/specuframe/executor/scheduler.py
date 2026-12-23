@@ -5,8 +5,8 @@ from dataclasses import dataclass, replace
 from functools import partial
 from time import monotonic
 from .pool import RequestClock
-from ..candidates import Request, Check, LatePolicy, reject_reason
-from ..validation.page import rejected_reference
+from ..candidates import POINT_ACTIONS, Request, Check, LatePolicy, reject_reason
+from ..validation.page import PageRetries
 
 
 @dataclass
@@ -38,6 +38,11 @@ class Scheduler:
         factory = getattr(validator, "feedback_tracker", None)
         self.feedback = factory() if self.e.repeat_feedback and factory else None
         self.click_factory = getattr(validator, "click_window", None)
+        if self.click_factory and cfg.device.click_retry:
+            self.click_factory = partial(self.click_factory, click_retry=True)
+        self.assess_load = (getattr(validator, "assess_load", None)
+                            if cfg.device.check_load_after_wait else None)
+        self.load_cutoff = None
         self.dynamic_click = cfg.device.dynamic_click
         self.clicks = None
         self.settling = False
@@ -177,7 +182,25 @@ class Scheduler:
             **stats,
         )
 
-    async def _validate(self, step, request, action, arrival, proposal, retry_after=None):
+    def _after_wait(self, check, diagnostics):
+        if self.load_cutoff is not None:
+            # Peers already in flight can still return actions based on the old screen.
+            last_request, reference = self.load_cutoff
+            req = check.request
+            if req.request_id <= last_request and req.observation.frame_id < reference:
+                return "stale_after_wait"
+            return None
+        result = self.assess_load(check)
+        if result is not None:
+            diagnostics["load_after_wait"] = result
+            if result["expanded"]:
+                self.load_cutoff = self.seq, check.latest.frame_id
+                return "loaded_after_wait"
+        return None
+
+    async def _validate(self, step, request, action, arrival, proposal, retries=None):
+        retry_after = retries.reference_for(action) if retries else None
+        rejected = retries.count if retry_after is not None else 0
         check = None
         if proposal and request.step is not step:
             reason = "stale_terminal"
@@ -192,10 +215,11 @@ class Scheduler:
             except TimeoutError:
                 latest = None
             reference_done = monotonic()
-            check = Check(request, action, step, latest, self.previous, retry_after)
+            check = Check(request, action, step, latest, self.previous, retry_after, rejected)
             validate = self.validator.validate
             diagnostics = {}
-            if self.click_factory and request.step is step and action["action"] == "click":
+            current_point = request.step is step and action["action"] in POINT_ACTIONS
+            if self.click_factory and current_point:
                 validate = partial(validate, clicks=self.clicks, diagnostics=diagnostics)
             reason = (
                 "no_reference"
@@ -207,6 +231,9 @@ class Scheduler:
                     self.validator.allow_reuse,
                 )
             )
+            if (reason is None and self.assess_load and current_point
+                    and (self.previous or {}).get("action") == "wait"):
+                reason = self._after_wait(check, diagnostics)
             validated = monotonic()
             exemption = getattr(self.validator, "page_exemption", None)
             self.trace(
@@ -260,6 +287,7 @@ class Scheduler:
         """Keep the worker tasks alive across decisions in continuous mode."""
         self.resume.clear()
         self.current = step
+        self.load_cutoff = None
         self.clicks = self.click_factory() if self.dynamic_click and self.click_factory else None
         self.settling = gate is not None
         sync = self.ctx.sync
@@ -270,7 +298,7 @@ class Scheduler:
         winner = None
         errors = 0
         retries = 0
-        rejected_kind = retry_after = None
+        page_retries = PageRetries()
         try:
             # The producer runs independently. A negative acknowledgement must
             # interrupt even a model that has not returned a single token yet.
@@ -313,18 +341,17 @@ class Scheduler:
                     if same:
                         if self.clicks:
                             self.clicks.rejected = None
-                        rejected_kind = retry_after = None
+                        page_retries.clear()
                         errors += 1
                         if sync or errors >= self.e.max_errors:
                             raise RuntimeError(f"Prediction failed: {stats['error']}")
                     continue
-                retry = retry_after if same and action["action"] == rejected_kind else None
+                retry = page_retries if same else None
                 check, reason = await self._validate(step, request, action, arrival, proposal, retry)
                 if same:
-                    if self.clicks and self.clicks.rule != "changed":
+                    if self.clicks and (reason != "validation_failed" or self.clicks.rule is None):
                         self.clicks.rejected = None
-                    retry_after = rejected_reference(check, reason) if check else None
-                    rejected_kind = action["action"] if retry_after else None
+                    page_retries.record(check, reason)
                 if reason is None:
                     self.trace(
                         "accept",

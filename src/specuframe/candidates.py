@@ -6,6 +6,7 @@ from enum import StrEnum
 from typing import Any
 
 Action = Mapping[str, Any]
+POINT_ACTIONS = frozenset({"click", "long_press"})
 
 
 class LatePolicy(StrEnum):
@@ -53,6 +54,7 @@ class Check:
     previous_action: Action | None
     # First rejected reference in a run of same-tool predictions for this step.
     retry_after: Observation | None = None
+    visual_rejections: int = 0
 
     @property
     def late(self) -> bool:
@@ -65,7 +67,7 @@ Validator = Callable[[Check], bool]
 def _repeated(action: Action, previous: Action) -> bool:
     if action == previous:
         return True
-    if not all(a.get("action") in ("click", "long_press") for a in (action, previous)):
+    if not all(a.get("action") in POINT_ACTIONS for a in (action, previous)):
         return False
     # Coordinates are normalized to [0, 1000]. Require a fresh prediction
     # for two nearby taps, even if the tool payloads have different labels.

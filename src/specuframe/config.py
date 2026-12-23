@@ -121,6 +121,8 @@ class DeviceConfig:
     early_click_settle: bool = True
     stable_click_transition: bool = True
     dynamic_click: bool = True
+    click_retry: bool = True
+    check_load_after_wait: bool = True
     launcher_catalog: bool = True
     swipe_gesture: str = "f80"
     # Bridge capabilities of the Stage 2 video profile.
@@ -134,6 +136,10 @@ class DeviceConfig:
     post_action_delay_ms = ocr_short_edge = 0
 
     def __post_init__(self):
+        if type(self.click_retry) is not bool:
+            raise ValueError("device.click_retry expects a boolean")
+        if type(self.check_load_after_wait) is not bool:
+            raise ValueError("device.check_load_after_wait expects a boolean")
         if self.swipe_gesture not in ("f80", "d", "glide", "adb"):
             raise ValueError("device.swipe_gesture expects f80, d, glide or adb")
 

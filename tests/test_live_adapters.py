@@ -1,4 +1,5 @@
 from io import BytesIO
+from dataclasses import replace
 import asyncio
 import json
 from tempfile import TemporaryDirectory
@@ -415,6 +416,10 @@ class WireTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(Screen().validate(check))
         self.assertTrue(Screen().allow_reuse(check))
+        press = dict(action, action="long_press")
+        self.assertTrue(Screen().allow_reuse(replace(check, action=press)))
+        self.assertTrue(Screen().allow_reuse(replace(
+            check, previous_action=dict(check.previous_action, action="long_press"))))
         args = pixel_arguments(dict(name="mobile_use", arguments=action), *self.frame.size)
         self.assertEqual(args["coordinate"], [19, 38])
         self.assertTrue(mobile_action(args))

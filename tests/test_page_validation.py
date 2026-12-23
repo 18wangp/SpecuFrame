@@ -11,7 +11,7 @@ from specuframe.observation.frame import Frame
 from specuframe.replay import Device, Helper, Model
 from specuframe.runtime import Runtime
 from specuframe.session import Session
-from specuframe.validation.page import rejected_reference
+from specuframe.validation.page import PageRetries, rejected_reference
 
 try:
     from PIL import Image
@@ -23,6 +23,9 @@ else:
 
 
 BACK = dict(action="system_button", button="Back")
+HOME = dict(action="system_button", button="Home")
+RECENTS = dict(action="system_button", button="Menu")
+TYPE = dict(action="type", text="测试文字")
 SWIPE = dict(action="swipe", coordinate=[500, 800], coordinate2=[500, 200])
 WAIT = dict(action="wait", time=0)
 ANSWER = dict(action="answer")
@@ -77,6 +80,44 @@ class PageRules(unittest.TestCase):
             request = replace(check.request, observation=obs(frame_id, pts=pts))
             self.assertEqual(self.screen.validate(replace(check, request=request)), allowed)
 
+    def test_three_proposals_must_agree_on_the_target(self):
+        sample = dict(SWIPE, coordinate=[550, 800], coordinate2=[550, 200])
+        for first, second, third in (
+            (BACK, HOME, HOME), (HOME, HOME, RECENTS), (BACK, SWIPE, BACK),
+            (TYPE, TYPE, dict(TYPE, text="测试文字 ")),
+            (SWIPE, SWIPE, dict(SWIPE, coordinate2=[500, 300])),
+            (SWIPE, sample, dict(SWIPE, coordinate=[600, 800])),
+            (SWIPE, dict(SWIPE, coordinate=[500, 200], coordinate2=[500, 800]), SWIPE),
+        ):
+            with self.subTest(actions=(first, second, third)):
+                retries = PageRetries()
+                for action in (first, second):
+                    retries.record(replace(self.check, action=action), "validation_failed")
+                self.assertIsNone(retries.reference_for(third))
+
+    def test_non_visual_failures_and_size_changes_break_the_sequence(self):
+        rotated = replace(self.check, latest=obs(2, True, size=(304, 140)))
+        for check, reason in ((rotated, "validation_failed"), (None, "no_reference"),
+                              (self.check, "unconfirmed"), (self.check, "stalled_repeat")):
+            retries = PageRetries()
+            retries.record(self.check, "validation_failed")
+            retries.record(check, reason)
+            retries.record(self.check, "validation_failed")
+            self.assertIsNone(retries.reference_for(BACK))
+
+    def test_third_proposal_still_needs_a_valid_current_step_reference(self):
+        retries = PageRetries()
+        for _ in range(2):
+            retries.record(self.check, "validation_failed")
+        check = replace(self.check, retry_after=retries.reference_for(BACK))
+        self.assertEqual(self.screen.page_exemption(check), "third_action_retry")
+        self.assertFalse(self.screen.validate(replace(check, latest=obs(3, size=(304, 140)))))
+        self.assertIsNone(self.screen.page_exemption(replace(
+            check, current=replace(check.current, step_id=2))))
+        unconfirmed = replace(check, latest=obs(3, True, step=2))
+        self.assertEqual(reject_reason(unconfirmed, LatePolicy.DISCARD, self.screen.validate),
+                         "unconfirmed")
+
 
 @unittest.skipUnless(Image, "requires Pillow")
 class SchedulerRules(unittest.IsolatedAsyncioTestCase):
@@ -126,12 +167,12 @@ class SchedulerRules(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual([r["retry_after"] for r in checks], [None, 3, 3])
                 self.assertEqual([r["page_exemption"] for r in checks], [None, None, "fresh_retry"])
 
-    async def run_actions(self, mode, sequence, helper=None):
+    async def run_actions(self, mode, sequence, helper=None, *, instances=1):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         session = Session(temp.name)
         cfg = Settings(executor=ExecutorConfig(
-            execution=mode, instances=1, request_interval_ms=1, prefill="off"
+            execution=mode, instances=instances, request_interval_ms=1, prefill="off"
         ), helper=HelperConfig(enabled=helper is not None))
         device = Device()
         model = Model(cfg, [])
@@ -158,15 +199,54 @@ class SchedulerRules(unittest.IsolatedAsyncioTestCase):
             await rt.start("test")
         return session, device
 
+    async def test_device_retries_across_replicas_without_waiting_for_a_fresh_input(self):
+        for mode in ("SF-S1", "SF-S2"):
+            for action in (SWIPE, BACK, HOME, RECENTS, TYPE):
+                with self.subTest(mode=mode, action=action):
+                    last = (dict(action, coordinate=[510, 790], coordinate2=[505, 210])
+                            if action == SWIPE else action)
+                    session, device = await self.run_actions(mode, [
+                        [(1, 5, action), (2, 6, action), (3, 7, last)],
+                        [(8, 9, ANSWER), (10, 11, ANSWER)],
+                    ], instances=2)
+                    self.assertEqual(device.actions, [last])
+                    rows = [r for r in session.trace.rows if r.get("step") == 1]
+                    self.assertEqual({r["lane"] for r in rows if r["event"] == "request"}, {0, 1})
+                    checks = [r for r in rows if r["event"] == "validate"]
+                    self.assertEqual([r["page_exemption"] for r in checks],
+                                     [None, None, "third_action_retry"])
+                    self.assertEqual(checks[-1]["retry_after"], 5)
+                    self.assertNotIn(TYPE["text"], str(rows))
+
+    async def test_key_changes_and_step_boundaries_reset_device_retries(self):
+        session, device = await self.run_actions("SF-S1", [
+            [(1, 2, BACK), (2, 3, HOME), (3, 4, HOME), (4, 5, HOME)],
+            [(6, 7, HOME), (7, 8, HOME), (8, 9, HOME)],
+            [(10, 11, ANSWER), (12, 13, ANSWER)],
+        ])
+        self.assertEqual(device.actions, [HOME, HOME])
+        self.assertEqual([r["request"] for r in session.trace.rows if r["event"] == "accept"],
+                         [4, 7, 9])
+
     async def test_streamed_retry_and_interleaved_old_frames(self):
         for mode in ("SF-S1", "SF-S2"):
             for action in (ANSWER, INTERACT):
                 with self.subTest(mode=mode, action=action):
                     session, _ = await self.run_actions(mode, [[
-                        (1, 5, action), (3, 7, action), (5, 8, action), (6, 9, action)
+                        (1, 5, action), (3, 7, action), (5, 8, action)
                     ]])
                     self.assertEqual([r["request"] for r in session.trace.rows
-                                      if r["event"] == "accept"], [4])
+                                      if r["event"] == "accept"], [3])
+                    self.assertEqual([r["page_exemption"] for r in session.trace.rows
+                                      if r["event"] == "validate"], [None, None, "third_action_retry"])
+
+    async def test_third_wait_may_overlap_but_switching_tools_resets_it(self):
+        session, _ = await self.run_actions("SF-S1", [
+            [(1, 8, WAIT), (2, 9, ANSWER), (3, 10, WAIT), (4, 11, WAIT), (5, 12, WAIT)],
+            [(13, 14, ANSWER), (15, 16, ANSWER)],
+        ])
+        self.assertEqual([r["request"] for r in session.trace.rows if r["event"] == "accept"],
+                         [5, 7])
 
     async def test_other_tool_and_next_step_reset_the_retry(self):
         session, _ = await self.run_actions("SF-S1", [

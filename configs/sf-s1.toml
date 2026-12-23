@@ -31,6 +31,10 @@ reasoning_effort = "low"
 video_ocr = true
 # 同一步的三帧动态区域点击校验。
 dynamic_click = true
+# 同一步跨实例连续两次拒绝后，第三次同位置点击或长按可用重试规则通过校验。
+click_retry = true
+# wait 后推理期间页面内容明显增加时，重新观察一次。
+check_load_after_wait = true
 early_click_settle = true
 stable_click_transition = true
 model_wait_cap_ms = 800

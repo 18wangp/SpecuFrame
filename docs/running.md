@@ -97,26 +97,43 @@ specuframe direct --host "$PHONE_REACHABLE_IP" --port "$PORT" --ticket "$PRIVATE
 
 SF-S1 和 SF-S2 对当前步使用相同的页面变化校验。每次仍需取得参照帧并确认画面尺寸一致。跨步候选沿用原有复核规则。
 
-- `answer`、`interact` 的页面变化拒绝阈值为 30%，`wait` 为 40%。同一步内，首次因画面变化被拒后，连续输出同一工具且输入帧严格晚于首次拒绝的参照帧时，跳过页面变化检查。并行请求中尚未看到新画面的同类候选仍按正常阈值检查，保留首次参照帧。
-- `Back` 和 `swipe` 只看上一步采纳的动作。连续返回、连续滑动（不限方向、区域），以及紧跟 `answer`、`interact`、`wait` 的返回或滑动，均跳过页面变化检查。其余情况下，`Back` 在页面主体变化达到 40% 时拒绝，`swipe` 在页面主体和滑动区域的变化都达到 40% 时拒绝。
+- `answer`、`interact` 的页面变化拒绝阈值为 30%，`wait` 为 40%。同一步内，首次因画面变化被拒后，连续输出同一工具且输入帧严格晚于首次拒绝的参照帧时，跳过页面变化检查。若并行请求的输入帧还不够新，第二次仍按正常阈值检查。连续两次因页面变化被拒后，第三次同一工具可通过，无需等更晚的输入帧。
+- `open` 直接通过页面变化校验。连续返回、连续滑动（不限方向、区域），以及紧跟 `answer`、`interact`、`wait` 的返回或滑动，也跳过页面变化检查。
+- `type` 和系统键（返回、主页、最近任务）在页面主体变化达到 40% 时拒绝，`swipe` 在页面主体和滑动区域的变化都达到 40% 时拒绝。同一步中连续两次因页面变化被拒，第三次相同提议跳过页面变化检查。所有实例按进入校验的顺序共同计数，第三次输入帧可以早于首次拒绝的参照帧。
 
-`trace.jsonl` 的 `validate` 事件中，`retry_after` 记录首次被拒的参照帧编号。`page_exemption` 的 `fresh_retry`、`repeated_action`、`after_non_device` 分别表示新帧重试、连续同类动作、跟在无手机操作的步骤之后。
+输入文字须完全一致，系统键须相同。滑动须主方向相同，起点和终点相对前两次的横纵坐标偏差均不超过 80（范围 0–1000）。只执行获选提议。换步、换工具、参数不匹配或校验缺少有效参照时重新计数。跨步返回的候选不参与计数。多步重复操作检测只跟踪已采纳的动作，独立生效。
 
-### 点击动作校验
+`trace.jsonl` 的 `validate` 事件中，`retry_after` 记录重试所用的首次拒绝参照帧编号。`page_exemption` 的 `third_action_retry`、`fresh_retry`、`repeated_action`、`after_non_device` 分别表示同一步第三次确认、新帧重试、跨步连续同类动作、跟在无手机操作的步骤之后。
 
-点击先检查局部像素和文字。动态区域校验（D）可以放行原本被拒的点击。OCR 页面结构检查只记录建议，实际采纳结果保持不变。
+### 点击与长按校验
+
+本节的点击规则同时适用于 `click` 和 `long_press`。两者共用局部像素、文字、动态区域、重试、页面加载和跨步复核逻辑。重试只累计同一种动作，长按时长也须相同，省略时按 0.8 秒计算。动态区域校验（D）可以放行原本被拒的点击。OCR 页面结构检查只记录建议，实际采纳结果保持不变。
 
 #### 动态区域校验（D）
 
 `device.dynamic_click` 默认开启。局部像素稳定或原有文字匹配规则已经通过时，直接采用原结论。其余同一步点击可复用后续并行请求的中间帧，或上一次同位置候选被拒时的输入帧。两段变化都要集中在点击附近，动态网格交并比至少为 40%，点击点不能覆盖 OCR 文字。整个过程不额外取帧。
 
-该规则只使用上一步回执和页面等待完成后的竖屏视频观察，要求亮度图、时间戳及 OCR 齐全。长按、跨步候选、上次点击附近的重复点击沿用原规则。可在 `trace.jsonl` 的 `validate.click_rule` 查看 `dynamic_intermediate` 或 `dynamic_retry`。设为 `false` 可关闭新增判断。
+该规则只使用上一步回执和页面等待完成后的竖屏视频观察，要求亮度图、时间戳及 OCR 齐全。跨步候选不使用动态放行。当前步目标靠近上一步点击或长按的位置时，仅凭 OCR 文字相同无法放行。无文字区域仍可使用动态校验和同一步重试。可在 `trace.jsonl` 的 `validate.click_rule` 查看 `dynamic_intermediate` 或 `dynamic_retry`。设为 `false` 可关闭新增判断。
+
+在 140×304 亮度图上，两段变化各需在点击中心 12×12 区域内至少有 8 个像素的亮度差超过 16。页面主体的变化比例仅保留 12% 上限，小型播放标记也可以触发动态校验。
+
+#### 同一步点击重试
+
+`device.click_retry` 默认开启，依赖 `device.dynamic_click`。SF-S1 和 SF-S2 按候选进入校验的顺序，在同一步内合并所有实例的结果。普通校验和动态校验连续两次拒绝同一位置后，第三次相同提议可通过重试校验。即使第三次输入帧早于首次拒绝的参照帧也计入。每个候选仍须有自己的有效参照帧，视频时间戳差须大于 0 且不超过 500 ms。
+
+相对首次和前一次提议，横向偏差均不超过 20、纵向偏差均不超过 12（坐标范围 0–1000）。换步、改用其他工具、位置超出范围或页面主体变化达到 40% 会中断计数。三次提议的点击位置可以始终无文字，也可以始终命中同一段 OCR 文字。输入帧与参照帧之间文字出现、消失或改变，或观察不可靠时，中断计数。上一步已执行的动作不参与本步计数。日志标记为 `third_click_retry`。多次预测同一位置仍可能误点广告或暂停播放，可将 `device.click_retry` 设为 `false` 单独关闭重试。
 
 #### OCR 页面结构检查（仅记录）
 
 SF-S1 和 SF-S2 对已通过校验、位置靠近上一次点击的当前步点击，复用模型输入帧和校验参照帧。点击点没有匹配文字、页面主体变化至少 5%、原图至少有 8 条有效 OCR 文字且保留在原位的文字不足 20% 时，记录建议拒绝。原位要求文字经规范化后相同，中心坐标横向偏差小于 40、纵向偏差小于 25（坐标范围 0–1000）。关闭 D 仍会记录这项检查。
 
 `trace.jsonl` 的 `validate.ocr_layout` 包含帧编号、耗时、判断原因及 `would_reject`。值为 `true` 表示建议拒绝，`false` 表示不建议拒绝，`null` 表示证据不足。仅记录实际计算的指标，包括主体变化百分比和 OCR 数量、匹配数、原位保留百分比。未进入检查的候选没有该字段。用 `specuframe report` 查看 `ocr_layout` 汇总。
+
+#### 等待后页面加载检查
+
+`device.check_load_after_wait` 默认开启。上一步是 `wait`、当前步的 `click` 或 `long_press` 通过常规校验，且输入帧和参照帧都已完成 OCR 时，框架会比较页面主体的有效文字框数量。有效框的中心纵坐标在 45–955 之间（满量程 1000），去除标点和空白后至少有两个字母、汉字或数字。
+
+当文字框数量至少翻倍、净增至少 8 个且主体画面变化至少 12% 时，框架丢弃这次点击（`loaded_after_wait`），让执行器根据新帧判断。已经发出且输入帧早于该参照帧的并行点击也会被丢弃（`stale_after_wait`）。每步最多触发一次，不额外等待 OCR 或固定时长。可在 `trace.jsonl` 的 `validate.load_after_wait` 查看帧号、数量、画面变化和耗时。
 
 ### 重复操作反馈
 
@@ -157,24 +174,41 @@ Use the session ID from the replay to run `specuframe report runs/SESSION_ID`. I
 
 Both schedulers require a reference frame and matching dimensions. The following exceptions apply only to current-step predictions.
 
-- A page change of 30% rejects `answer` and `interact`. The threshold for `wait` is 40%. Consecutive predictions of the same tool can skip that check once the input frame is strictly newer than the first rejected reference in this step. Overlapping predictions based on older frames still undergo normal validation.
-- `Back` and `swipe` skip page-change checks when repeating the same tool or immediately following `answer`, `interact` or `wait`. Swipe direction and region can change. Otherwise `Back` requires less than 40% change in the screen body. A swipe passes if either the body or gesture region changes by less than 40%.
+- A page change of 30% rejects `answer` and `interact`. The threshold for `wait` is 40%. Consecutive predictions of the same tool can skip that check once the input frame is strictly newer than the first rejected reference in this step. A second prediction from an overlapping frame still undergoes normal validation. After two consecutive visual rejections, the third proposal for the same tool qualifies even with an overlapping frame.
+- `open` skips page-change checks. `Back` and `swipe` also skip these checks when repeating the previous executed tool or immediately following `answer`, `interact` or `wait`. Swipe direction and region can change across steps.
+- `type` and system keys (back, home, recents) require less than 40% change in the screen body. A swipe passes if either the body or gesture region changes by less than 40%. After two consecutive page-change rejections in one step, a third matching proposal skips this check. Replicas share the count in validation order. The third input may predate the first rejected reference.
 
-The `validate` event reports the original rejected frame ID in `retry_after` and the applied exception in `page_exemption`.
+Text and key names must match exactly. Swipes must share the dominant direction, with both endpoints within 80 units per axis of both earlier proposals on the 0–1000 scale. Only the winner executes. A new step, a changed action or a missing or incompatible reference resets the count. Late proposals never contribute. Multi-step repeat detection tracks accepted actions separately.
 
-### Click admission
+The `validate` event reports the original rejected frame ID in `retry_after` and the applied exception in `page_exemption`. Look for `third_action_retry` for a third matching proposal.
 
-Local pixels and text provide the initial decision. The dynamic check (D) can admit a rejected click. The OCR layout check only logs a recommendation.
+### Click and long-press admission
+
+Clicks and long presses share local pixel and text checks, dynamic admission, retries, post-wait load checks and cross-step revalidation. A change of tool or press duration resets the retry count. An omitted duration counts as 0.8 seconds. The dynamic check (D) can admit a rejected click. The OCR layout check only logs a recommendation.
 
 #### Dynamic content (D)
 
-`device.dynamic_click` defaults to true. When local pixels and text cannot confirm a tap, the validator can reuse an intermediate observation from a parallel request or the input from a rejected nearby tap in the same step. Motion must stay localized in both intervals with at least 40% overlap of the moving grid cells. All three portrait video frames need timestamps, luminance and completed OCR with no text at the tap. The check never waits for another frame. It excludes long presses, late requests, repeated taps near the previous action and observations from before the previous action settled. Look for `dynamic_intermediate` or `dynamic_retry` in the `click_rule` field of the `validate` event.
+`device.dynamic_click` defaults to true. When local pixels and text cannot confirm a tap, the validator can reuse an intermediate observation from a parallel request or the input from a rejected nearby tap in the same step. Motion must stay localized in both intervals with at least 40% overlap of the moving grid cells. All three portrait video frames need timestamps, luminance and completed OCR with no text at the tap. The check never waits for another frame. It excludes late requests and observations from before the previous action settled. Near the previous tap or press, matching OCR text alone cannot qualify a target. Unlabeled targets remain eligible for dynamic admission and same-step retries. Look for `dynamic_intermediate` or `dynamic_retry` in the `click_rule` field of the `validate` event.
+
+On the 140×304 luminance image, each interval needs at least 8 pixels with a luminance difference above 16 inside the central 12×12 patch. The screen body retains a 12% maximum change with no minimum, allowing small playback indicators.
+
+#### Same-step click retry
+
+`device.click_retry` defaults to true and requires `device.dynamic_click`. SF-S1 and SF-S2 count consecutive proposals across all replicas in validation order within a step. After two rejections at the same location, the third matching proposal can qualify even if its input predates the first rejected reference. Each candidate still needs its own valid reference with a positive video timestamp difference of at most 500 ms.
+
+The tap must stay within 20 horizontal and 12 vertical units of both the initial and preceding proposals on the 0–1000 scale. A new step, a different tool or target, or a body change of at least 40% breaks the sequence. The tap may remain unlabeled or show the same OCR text across all three input and reference pairs. Text appearing, disappearing or changing within a pair, or unreliable evidence, resets the count. The previous executed action never counts toward the three proposals. Look for `third_click_retry` in the trace. Repeated predictions can still open an ad or pause playback. Set `device.click_retry` to `false` to disable this exception independently.
 
 #### OCR layout (logging only)
 
 Both schedulers reuse the input and reference frames for current-step clicks that passed validation near the previous tap. The check flags a potential page switch when text at the tap does not match, at least 5% of the body changed, and fewer than 20% of at least eight original OCR labels remain in place. Normalized label centers must differ by less than 40 horizontally and 25 vertically on the 0–1000 scale. This runs independently of D.
 
 Look for `ocr_layout` in the `validate` event for frame IDs, timing, reason and computed metrics. A `would_reject` value of `null` indicates insufficient evidence. Other candidates omit this field. The `ocr_layout` section of `specuframe report` summarizes these observations.
+
+#### Page loads after a wait
+
+`device.check_load_after_wait` is on by default. After a `wait`, a current-step `click` or `long_press` that passes normal validation gets an extra check if both frames have completed OCR. The check counts labels centered at y=45–955 on the 0–1000 scale with at least two alphanumeric characters, including Chinese characters.
+
+If the count at least doubles, increases by at least eight and the screen body changes by at least 12%, the scheduler drops the click (`loaded_after_wait`) so the executor can use a fresh frame. It also drops in-flight clicks based on frames older than that reference (`stale_after_wait`). The check triggers at most once per step and adds no sleep or OCR wait. See `validate.load_after_wait` in `trace.jsonl` for frame IDs, counts, visual change and timing.
 
 ### Repeated actions
 

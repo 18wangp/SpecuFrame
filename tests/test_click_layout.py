@@ -64,11 +64,20 @@ class LayoutTests(unittest.TestCase):
         check = Check(Request(1, 0, step, obs(1)), TAP, step, obs(2, 1, changed=True), TAP)
         for other in (replace(check, previous_action=None),
                       replace(check, previous_action=dict(TAP, coordinate=[800, 700])),
-                      replace(check, action=dict(TAP, action="long_press")),
                       replace(check, current=replace(step, step_id=2))):
             log = {}
             self.assertEqual(Screen().validate(other, diagnostics=log), Screen().validate(other))
             self.assertFalse(log)
+
+    def test_nearby_press_and_click_share_layout_audit(self):
+        step = Step("s", 1, 1, ())
+        press = dict(TAP, action="long_press")
+        for current, previous in ((press, TAP), (TAP, press), (press, press)):
+            check = Check(Request(1, 0, step, obs(1)), current, step,
+                          obs(2, 1, changed=True), previous)
+            log = {}
+            self.assertTrue(Screen().validate(check, diagnostics=log))
+            self.assertTrue(log["ocr_layout"]["would_reject"])
 
 
 @unittest.skipUnless(Image, "requires Pillow")

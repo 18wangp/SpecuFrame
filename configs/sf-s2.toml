@@ -21,3 +21,7 @@ prefetch_wait_ms = 300
 [device]
 # 仅用于上一步回执和页面等待结束后的同一步点击。
 dynamic_click = true
+# 同一步跨实例连续两次拒绝后，第三次同位置点击或长按可用重试规则通过校验。
+click_retry = true
+# wait 后推理期间页面内容明显增加时，重新观察一次。
+check_load_after_wait = true
