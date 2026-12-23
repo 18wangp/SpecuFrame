@@ -65,6 +65,38 @@ class WireTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first[:-2], second[:-1])
         self.assertEqual(first[-2]["content"][-1], second[-1]["content"][-1])
 
+    async def test_new_instruction_repeated_only_on_first_decision(self):
+        def http(req):
+            body = json.loads(req.content)
+            self.calls.append(body["messages"])
+            if body["max_tokens"] == 1:
+                return stream([dict(choices=[dict(delta={}, finish_reason="length")],
+                                    usage=dict(completion_tokens=1))])
+            call = dict(function=dict(name="click", arguments='{"point":[111,222]}'))
+            choice = dict(delta=dict(tool_calls=[call]), finish_reason="tool_calls")
+            return stream([dict(choices=[choice])])
+
+        q = Qwen(Settings(), self.s, transport=httpx.MockTransport(http))
+        self.addAsyncCleanup(q.close)
+        # An interruption can arrive before the first instruction commits any action.
+        self.s.user("先点曲风")
+        self.s.user("改成点歌单")
+        self.s.append("review", through=0, text="旧建议")
+        step = Step(self.s.key, 3, 1, self.s.history())
+        reminder = dict(role="user", content="用户最新指令：改成点歌单")
+        for seq, lane in enumerate((0, 1, 0), 1):
+            await q.predict(Request(seq, lane, step, self.obs))
+            rows = self.calls[-1]
+            self.assertEqual(rows.count(reminder), 1)
+            self.assertEqual(rows[-1], reminder)
+            self.assertIn("OCR for this step", rows[-2]["content"][-1]["text"])
+        self.assertEqual(self.s.history(), step.history)
+        await q.warm(0, step.history)
+        self.assertNotIn(reminder, self.calls[-1])
+        # The reminder only belongs to the first step of the turn.
+        await q.predict(Request(4, 0, replace(step, step_id=3), self.obs))
+        self.assertNotIn(reminder, self.calls[-1])
+
     async def test_native_stream_and_cache(self):
         def http(req):
             if req.url.path.endswith("/models"):
@@ -114,11 +146,17 @@ class WireTests(unittest.IsolatedAsyncioTestCase):
             [bool(c["messages"][-1]["content"][1]["image_url"]) for c in self.calls],
             [True, False, True, True],
         )
+        sampling = dict(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
+                        presence_penalty=0.0, repetition_penalty=1.0)
+        for body in self.calls:
+            self.assertEqual({k: body[k] for k in sampling}, sampling)
+            self.assertFalse(body["chat_template_kwargs"]["enable_thinking"])
         self.assertEqual([m["role"] for m in self.calls[0]["messages"]], ["system", "user", "user"])
         self.assertIn("计算器", self.calls[0]["messages"][-1]["content"][-1]["text"])
         self.s.append("step", step=1, frame=self.frame.save(self.s.directory, 1), action=action)
         await q.warm(1, self.s.history())
         self.assertEqual(self.calls[-1]["max_tokens"], 1)
+        self.assertEqual(self.calls[-1]["temperature"], 0)
         self.assertEqual(self.calls[-1]["messages"][-1]["role"], "assistant")
 
     async def test_projected_ack_matches_confirmed_wire_prefix(self):

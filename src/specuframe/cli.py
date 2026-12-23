@@ -21,23 +21,20 @@ async def live(cfg, device, key=None, sample=None):
 
     session = Session(cfg.output, key)
     async with AsyncExitStack() as stack:
-        notes = helper_notes = ""
-        if sample:
-            from .common.task_instructions import app_observation_note, with_helper_app_note
-
-            meta = dict(
-                app_name=sample.get("app_name", ""), app_name_chn=sample.get("app_name_CHN", "")
-            )
-            notes = app_observation_note(sample["task_name"], **meta)
-            helper_notes = with_helper_app_note(notes, **meta)
-        model = Qwen(cfg, session, device.apps + "\n" + notes)
+        apps = device.apps + "\n"
+        model = Qwen(cfg, session, apps)
         stack.push_async_callback(model.close)
         await model.check()
         helper = None
         if cfg.helper.enabled:
+            from .common.task_instructions import with_helper_app_note
             from .helper.deepseek import DeepSeek
 
-            helper = DeepSeek(cfg, session, device.apps + "\n" + helper_notes)
+            if sample:
+                apps = with_helper_app_note(
+                    apps, app_name=sample.get("app_name", ""), app_name_chn=sample.get("app_name_CHN", "")
+                )
+            helper = DeepSeek(cfg, session, apps)
             stack.push_async_callback(helper.close)
         runtime = Runtime(cfg, session, device, model, Screen(), helper)
         stack.push_async_callback(runtime.close)

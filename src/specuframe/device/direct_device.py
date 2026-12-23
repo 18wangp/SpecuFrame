@@ -575,7 +575,7 @@ class AppTools(PhoneTools):
         if args["action"] in ("swipe", "scroll"):
             payload["swipe_gesture"] = self.config.glide_mode
         if args["action"] == "open":
-            match = self.launchers.resolve(args["text"])
+            match = self.resolve_open(args["text"])
             if match == "":
                 self.last_execution = ambiguous_open_result()
                 return dict(self.last_execution)

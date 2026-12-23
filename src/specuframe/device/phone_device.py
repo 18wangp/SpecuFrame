@@ -17,7 +17,6 @@ from .device import AdbTools, invalid_open_result, ambiguous_open_result
 from .page_wait import PageWaiter
 from .phone_glide import Glide
 from .launchers import LauncherCatalog, adb_catalog
-from .packages import NAME_PACKAGE_DICT, PACKAGES_NAME_DICT, normalize_package_name
 from ..common.images import screenshot_size
 from .node_timing import summarize_node_timing
 
@@ -397,6 +396,13 @@ class PhoneTools(AdbTools):
     def _refresh_packages(self):
         output = self._shell(["pm", "list", "packages"]).stdout
         self._installed = {s[8:].strip() for s in output.splitlines() if s.startswith("package:")}
+        return self._installed
+
+    def resolve_open(self, app):
+        """Use the same target for pre-dispatch checks and the phone action."""
+        if self._installed is None:  # Direct sessions have no ADB package inventory.
+            return self.launchers.resolve(app)
+        return self.launchers.resolve(app, installed=self._installed, refresh=self._refresh_packages)
 
     def _screenshot_ocr(self, data):
         """A fallback never inherits video OCR or the video timestamp."""
@@ -672,22 +678,11 @@ class PhoneTools(AdbTools):
             return result
         if action == "open":
             app = args["text"]
-            match = self.launchers.resolve(app)
-            if match == "":
+            package = self.resolve_open(app)
+            if package == "":
                 self.last_execution = ambiguous_open_result()
                 self._current_ui_screen = prior_screen
                 return dict(self.last_execution)
-            if match:
-                candidates = [match]
-            elif app in self._installed or app in PACKAGES_NAME_DICT:
-                candidates = [app]
-            else:
-                candidates = NAME_PACKAGE_DICT.get(normalize_package_name(app), [])
-            # A store install may have completed since preflight. Keep ordinary
-            # opens and unknown labels free of extra device round trips.
-            if candidates and self._installed.isdisjoint(candidates):
-                self._refresh_packages()
-            package = next((p for p in candidates if p in self._installed), None)
             if package is None:
                 self._current_ui_screen = prior_screen
                 self.last_execution = invalid_open_result(app)

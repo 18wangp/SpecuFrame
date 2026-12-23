@@ -63,6 +63,22 @@ def current(request):
     return dict(role="user", content=parts)
 
 
+def _followup_instruction(step):
+    """All candidates for the first step after a new turn see the same reminder."""
+    if step.instruction_id <= 1:
+        return None
+    for row in reversed(step.history):
+        if row["kind"] == "step":
+            break
+        if row["kind"] == "user":
+            # The recorded boundary survives compaction.
+            if (row.get("instruction") == step.instruction_id
+                    and row.get("after") == step.step_id - 1):
+                return row["text"]
+            break
+    return None
+
+
 class Qwen:
     def __init__(self, cfg, session, apps="", transport=None):
         self.cfg, self.e = cfg, cfg.executor
@@ -170,6 +186,9 @@ class Qwen:
             rows.append(current(request))
             if request.feedback:
                 rows.append(dict(role="user", content=request.feedback))
+            instruction = _followup_instruction(request.step)
+            if instruction:
+                rows.append(dict(role="user", content="用户最新指令：" + instruction))
         elif rows[-1]["role"] == "tool":
             rows.pop()  # Receipt is not known yet.
         rows = self.images.messages(rows)
@@ -184,11 +203,13 @@ class Qwen:
                 stream=True,
                 stream_options=dict(include_usage=True),
                 chat_template_kwargs=dict(enable_thinking=False),
-                temperature=0,
                 max_tokens=512 if request else 1,
             )
-            if not request:
-                body.update(add_generation_prompt=False)
+            if request:
+                body.update(temperature=1.0, top_p=0.95, top_k=20, min_p=0.0,
+                            presence_penalty=0.0, repetition_penalty=1.0)
+            else:
+                body.update(temperature=0, add_generation_prompt=False)
             name, arguments, finish = "", "", None
             usage, first = {}, None
             async with self.http.stream(

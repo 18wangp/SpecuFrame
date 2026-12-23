@@ -37,6 +37,7 @@ wait_for_sync = false
 
 - SF-S1 每一步重新计时。采纳动作后取消本步其余请求。完成动作回执和页面等待后，新一步的首个就绪实例可以立即发起请求。
 - SF-S2 每条用户指令重新计时。采纳普通动作后继续保留在途请求和全局计时。
+- 从同一会话的第二条用户指令起，Qwen 执行器在该指令第一步的每个候选请求末尾，用单独的 user 消息复述「用户最新指令：原文」。该提示不写入历史，也不进入预填充、Helper 或后续步骤。
 
 旧配置中的 `stagger_ms` 按全局最小间隔读取，`repeat_delay_ms` 已停用。建议迁移到单个 `request_interval_ms` 参数。
 
@@ -137,6 +138,8 @@ SF-S1 和 SF-S2 对已通过校验、位置靠近上一次点击的当前步点�
 
 ### 重复操作反馈与纠错
 
+Qwen4 执行器关闭思考。动作推理采用 `temperature=1.0`、`top_p=0.95`、`top_k=20`、`min_p=0`、`presence_penalty=0`、`repetition_penalty=1`。缓存预填充仍使用温度 0。
+
 `[executor]` 下的 `repeat_feedback` 默认开启。最近两次采纳的动作如果是同位置附近的点击，或同方向且起点接近的滑动，框架会比较两次操作前的画面和当前观察。连续两次都缺少可见变化时，框架会在当前观察（截图及可用的 OCR）之后追加一条独立的 `user` 消息，向执行器提供操作反馈。列表回弹时，框架还会检查滑动区域内相同文字的位置。提示仅用于本次推理，不写入会话历史。单独开启反馈不会拒绝动作。
 
 同一位置连续点击后画面仍无明显变化时，执行器收到「提醒：你已连续点击同一位置 {N} 次。」每次请求只带最新一条提示。N 只统计已采纳的连续点击，并行请求和重试不会增加计数。画面明显变化、改点其他位置或切换动作时重新计数。滑动沿用原有提示。
@@ -224,6 +227,8 @@ Look for `ocr_layout` in the `validate` event for frame IDs, timing, reason and 
 If the count at least doubles, increases by at least eight and the screen body changes by at least 12%, the scheduler drops the click (`loaded_after_wait`) so the executor can use a fresh frame. It also drops in-flight clicks based on frames older than that reference (`stale_after_wait`). The check triggers at most once per step and adds no sleep or OCR wait. See `validate.load_after_wait` in `trace.jsonl` for frame IDs, counts, visual change and timing.
 
 ### Repeated actions
+
+Qwen4 runs with thinking disabled. Action requests use `temperature=1.0`, `top_p=0.95`, `top_k=20`, `min_p=0`, `presence_penalty=0` and `repetition_penalty=1`. Cache warmup uses temperature 0.
 
 With `executor.repeat_feedback` enabled (the default), the executor gets a short hint after two nearby clicks or two similar swipes with little visible progress. The check uses existing images and any available OCR. The hint is a separate `user` message immediately after the current observation. It applies to this request only and stays out of session history. It never blocks a gesture or adds a model call. SF-S2 skips hints while the previous action is pending or settling. Inspect `repeat_feedback` on each `request` event or set the option to `false` for a comparison.
 

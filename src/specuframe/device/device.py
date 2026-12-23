@@ -9,7 +9,7 @@ import time
 
 from PIL import Image
 
-from .packages import NAME_PACKAGE_DICT, normalize_package_name
+from .launchers import LauncherCatalog
 
 
 def invalid_open_result(app):
@@ -189,8 +189,10 @@ class AdbTools:
     def open_app(self, app):
         output = self._shell(["pm", "list", "packages"]).stdout
         installed = {line[len("package:"):].strip() for line in output.splitlines() if line.startswith("package:")}
-        candidates = [app] if app in installed else NAME_PACKAGE_DICT.get(normalize_package_name(app), [])
-        package = next((p for p in candidates if p in installed), None)
+        package = LauncherCatalog().resolve(app, installed=installed)
+        if package == "":
+            self.last_execution = ambiguous_open_result()
+            return dict(self.last_execution)
         if package is None:
             self.last_execution = invalid_open_result(app)
             return dict(self.last_execution)

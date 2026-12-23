@@ -8,7 +8,7 @@ import subprocess
 import unicodedata
 import uuid
 
-from .packages import normalize_package_name
+from .packages import NAME_PACKAGE_DICT, PACKAGES_NAME_DICT, normalize_package_name
 
 JAR = Path(os.getenv("SPECUFRAME_PHONE_DIR", Path.home()/".local/share/specuframe/phone")) / "launchers/launchers.jar"
 
@@ -45,15 +45,33 @@ class LauncherCatalog:
             self.normalized.setdefault(normalize_package_name(name), set()).update(packages)
         self.prompt = display_prompt(self.labels)
 
-    def resolve(self, name):
-        """A single package, None for unknown names, or an empty string for ambiguity."""
+    def resolve(self, name, *, installed=None, refresh=None):
+        """Resolve a package ID, launcher label or known alias against this device.
+
+        Return None for no match and "" for ambiguity. Never use an evaluation
+        allowlist to break ties. A launcher-only caller can use the snapshot.
+        """
         name = name.strip()
-        if name in self.packages:
+        available = self.packages if installed is None else installed
+        if name in available:
             return name
-        candidates = self.labels.get(name) or self.normalized.get(normalize_package_name(name))
+        key = normalize_package_name(name)
+        if name in self.packages or name in PACKAGES_NAME_DICT:
+            candidates = {name}
+        else:
+            candidates = self.labels.get(name) or self.normalized.get(key)
+            if not candidates:
+                candidates = NAME_PACKAGE_DICT.get(key)
         if not candidates:
             return None
-        return next(iter(candidates)) if len(candidates) == 1 else ""
+        matches = available.intersection(candidates)
+        # A store install may have completed since preflight. Never refresh for
+        # a cache hit or a completely unknown name.
+        if not matches and refresh is not None:
+            matches = refresh().intersection(candidates)
+        if len(matches) > 1:
+            return ""
+        return next(iter(matches), None)
 
 
 def adb_catalog(device):
